@@ -357,6 +357,8 @@ class AgentLoop:
         knowledge_user_id: Optional[str] = None,
         checkpoint_thread_id: Optional[str] = None,
         child_checkpoint_recorder: Optional[Callable[[str], Awaitable[None]]] = None,
+        max_tool_calls_per_run: Optional[int] = None,
+        agent_spawn: Optional[bool] = None,
     ):
         self.env_pointer = env_pointer
         self.thread_id = thread_id
@@ -366,6 +368,8 @@ class AgentLoop:
         self.tracker = tracker
         self.logger = logging.getLogger(logger_name)
         self.policy_system = policy_system
+        self.max_tool_calls_per_run = max_tool_calls_per_run
+        self.agent_spawn = agent_spawn
         self.enable_todos = enable_todos
         self.reflection_enabled = reflection_enabled
         self.shortlisting_tool_threshold = shortlisting_tool_threshold
@@ -607,6 +611,10 @@ class AgentLoop:
             config["configurable"]["knowledge_user_id"] = self.knowledge_user_id
         if self.policy_system:
             config["configurable"]["policy_system"] = self.policy_system
+        if self.max_tool_calls_per_run is not None:
+            config["configurable"]["max_tool_calls_per_run"] = self.max_tool_calls_per_run
+        if self.agent_spawn is not None:
+            config["configurable"]["agent_spawn"] = self.agent_spawn
         if self.enable_todos is not None:
             config["configurable"]["enable_todos"] = self.enable_todos
         if self.reflection_enabled is not None:
@@ -789,23 +797,25 @@ class AgentLoop:
         _DONE_TAG = "done"
 
         unified_queue: asyncio.Queue = asyncio.Queue()
-        agent_spawn_enabled = getattr(settings.agent_spawn, "enabled", False)
-        cb_token = None
 
         def _on_spawn_event(name: str, data: dict) -> None:
             unified_queue.put_nowait((_SPAWN_TAG, name, data))
 
-        if agent_spawn_enabled:
-            cb_token = _spawn_runtime.set_event_callback(_on_spawn_event)
-
         async def _feed_graph():
+            # The server may pull each stream event from a different task. Only
+            # the producer (and its descendants) owns the callback and budget.
+            from cuga.backend.cuga_graph.nodes.cuga_lite.tracking.tracker import ToolCallTracker
+
+            cb_token = _spawn_runtime.set_event_callback(_on_spawn_event)
             exc_to_raise = None
             try:
-                async for graph_event in self.get_stream(state, resume):
-                    await unified_queue.put((_GRAPH_TAG, graph_event))
+                with ToolCallTracker.turn_budget(self.max_tool_calls_per_run):
+                    async for graph_event in self.get_stream(state, resume):
+                        await unified_queue.put((_GRAPH_TAG, graph_event))
             except Exception as exc:
                 exc_to_raise = exc
             finally:
+                _spawn_runtime.reset_event_callback(cb_token)
                 await unified_queue.put((_DONE_TAG, exc_to_raise))
 
         graph_task = asyncio.create_task(_feed_graph())
@@ -849,8 +859,7 @@ class AgentLoop:
             # Wait for fire-and-forget async spawns so late SubAgent events still
             # reach this stream, then drain whatever is left (get_nowait, not empty()).
             # Residual tasks are cancelled so the stream can end cleanly.
-            if agent_spawn_enabled:
-                await _spawn_runtime.wait_pending_spawns(self.thread_id, timeout=5.0)
+            await _spawn_runtime.wait_pending_spawns(self.thread_id, timeout=5.0)
 
             while True:
                 try:
@@ -865,8 +874,6 @@ class AgentLoop:
 
             yield await self.get_output(event)
         finally:
-            if cb_token is not None:
-                _spawn_runtime.reset_event_callback(cb_token)
             if not graph_task.done():
                 graph_task.cancel()
                 try:
