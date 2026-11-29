@@ -18,6 +18,8 @@ import asyncio
 import contextvars
 import functools
 import time
+from contextlib import contextmanager
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Callable, Dict, List, Optional, TypeVar
 from loguru import logger
@@ -37,8 +39,9 @@ _timings_only_context: contextvars.ContextVar[bool] = contextvars.ContextVar(
     "tracking_timings_only", default=False
 )
 
-# Three nested tool-call budgets, widest to narrowest. Each is a mutable [count]
-# box so increments made inside child tasks (e.g. under asyncio.wait_for) stay
+
+# Three nested tool-call budgets, widest to narrowest. Their counters are mutable
+# so increments made inside child tasks (e.g. under asyncio.wait_for) stay
 # visible to the seeding context, like the calls list above.
 #
 # The two scopes match LangChain's ToolCallLimitMiddleware (thread_limit /
@@ -62,7 +65,14 @@ _timings_only_context: contextvars.ContextVar[bool] = contextvars.ContextVar(
 #
 # All three are distinct from _block_tool_calls_context below, which counts a
 # single code block for *timeout evidence* and has no cap attached.
-_tool_call_budget_context: contextvars.ContextVar[Optional[List[int]]] = contextvars.ContextVar(
+@dataclass
+class _RunBudget:
+    used: int
+    limit: Optional[int]
+    whole_turn: bool = False
+
+
+_tool_call_budget_context: contextvars.ContextVar[Optional[_RunBudget]] = contextvars.ContextVar(
     "tool_call_budget", default=None
 )
 
@@ -277,7 +287,26 @@ class ToolCallTracker:
         return _tool_calls_context.get() or []
 
     @staticmethod
-    def seed_call_budget(used: int, thread_used: int = 0) -> None:
+    @contextmanager
+    def turn_budget(limit: Optional[int]):
+        """Keep one counter across sandbox steps and overlapping delegated tasks."""
+        if limit is None or (
+            _counting_tool_call_context.get() and _tool_call_budget_context.get() is not None
+        ):
+            yield
+            return
+        run_token = _tool_call_budget_context.set(_RunBudget(0, limit, whole_turn=True))
+        thread_token = _thread_tool_call_budget_context.set([0])
+        try:
+            yield
+        finally:
+            _thread_tool_call_budget_context.reset(thread_token)
+            _tool_call_budget_context.reset(run_token)
+
+    @staticmethod
+    def seed_call_budget(
+        used: int, thread_used: int = 0, *, max_tool_calls_per_run: Optional[int] = None
+    ) -> None:
         """Start counting tool calls for the current execution context.
 
         ``used`` carries the count accumulated by earlier steps of the *turn*
@@ -297,10 +326,17 @@ class ToolCallTracker:
         while already inside a counted call therefore keeps the caller's boxes,
         so the whole delegation tree charges one ceiling.
         """
-        if _counting_tool_call_context.get() and _tool_call_budget_context.get() is not None:
+        budget = _tool_call_budget_context.get()
+        if _counting_tool_call_context.get() and budget is not None:
             return
-        _tool_call_budget_context.set([used])
-        _thread_tool_call_budget_context.set([thread_used])
+        if budget is not None and budget.whole_turn:
+            # Checkpoint values can lag a still-running async helper.
+            budget.used = max(budget.used, used)
+            thread_box = _thread_tool_call_budget_context.get()
+            thread_box[0] = max(thread_box[0], thread_used)
+        else:
+            _tool_call_budget_context.set(_RunBudget(used, max_tool_calls_per_run))
+            _thread_tool_call_budget_context.set([thread_used])
         _block_tool_call_budget_context.set(None)
 
     @staticmethod
@@ -326,8 +362,8 @@ class ToolCallTracker:
     @staticmethod
     def get_run_budget_used() -> int:
         """Tool calls made so far this turn (0 when no budget is active)."""
-        box = _tool_call_budget_context.get()
-        return box[0] if box else 0
+        budget = _tool_call_budget_context.get()
+        return budget.used if budget else 0
 
     @staticmethod
     def get_thread_budget_used() -> int:
@@ -342,6 +378,15 @@ class ToolCallTracker:
         return box[0] if box else 0
 
     @staticmethod
+    def _run_limit() -> int:
+        budget = _tool_call_budget_context.get()
+        if budget is not None and budget.limit is not None:
+            return budget.limit
+        from cuga.config import settings
+
+        return getattr(settings.advanced_features, "max_tool_calls_per_run", 256)
+
+    @staticmethod
     def budget_exhausted() -> bool:
         """True when a *terminal* budget (turn or conversation) is spent.
 
@@ -352,7 +397,7 @@ class ToolCallTracker:
         """
         from cuga.config import settings
 
-        max_tool_calls_per_run = getattr(settings.advanced_features, "max_tool_calls_per_run", 256)
+        max_tool_calls_per_run = ToolCallTracker._run_limit()
         max_per_thread = getattr(settings.advanced_features, "max_tool_calls_per_thread", 2000)
         if max_tool_calls_per_run and ToolCallTracker.get_run_budget_used() >= max_tool_calls_per_run:
             return True
@@ -378,12 +423,12 @@ class ToolCallTracker:
         """
         if _counting_tool_call_context.get():
             return
-        box = _tool_call_budget_context.get()
-        if box is None:
+        budget = _tool_call_budget_context.get()
+        if budget is None:
             return
         from cuga.config import settings
 
-        max_tool_calls_per_run = getattr(settings.advanced_features, "max_tool_calls_per_run", 256)
+        max_tool_calls_per_run = ToolCallTracker._run_limit()
         max_per_thread = getattr(settings.advanced_features, "max_tool_calls_per_thread", 2000)
         cap_override = _block_tool_call_cap_override_context.get()
         max_per_block = (
@@ -402,7 +447,7 @@ class ToolCallTracker:
                 "Do not call any more tools — produce a final answer from the data already retrieved. "
                 "(Configurable via advanced_features.max_tool_calls_per_thread; 0 disables.)"
             )
-        if max_tool_calls_per_run and box[0] >= max_tool_calls_per_run:
+        if max_tool_calls_per_run and budget.used >= max_tool_calls_per_run:
             raise RunToolCallBudgetExceeded(
                 f"Tool call limit reached: this run (one user turn) has already made {max_tool_calls_per_run} tool calls. "
                 "Do not call any more tools — produce a final answer from the data already retrieved. "
@@ -421,12 +466,12 @@ class ToolCallTracker:
         if max_per_block and block_box is not None and block_box[0] >= max_per_block:
             raise BlockToolCallBudgetExceeded(
                 f"Tool call limit reached for this code block: it made {max_per_block} tool calls. "
-                f"{ToolCallTracker._run_budget_remaining_hint(max_tool_calls_per_run, box[0])} "
+                f"{ToolCallTracker._run_budget_remaining_hint(max_tool_calls_per_run, budget.used)} "
                 "Rewrite it to fetch less — batch, filter, or page fewer items — or answer from what "
                 "you already have. (Configurable via advanced_features.max_tool_calls_per_block; 0 disables.)"
             )
 
-        box[0] += 1
+        budget.used += 1
         if thread_box is not None:
             thread_box[0] += 1
         if block_box is not None:
