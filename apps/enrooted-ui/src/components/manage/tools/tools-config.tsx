@@ -263,10 +263,7 @@ function ToolsConfigInner({
       )}
 
       <div className="flex flex-wrap items-center gap-2">
-        <IconButton label={tr("toolsList.manageSecrets")} onClick={() => (onOpenSecrets ? onOpenSecrets() : setSecretsOpen(true))}>
-          <KeyRoundIcon />
-        </IconButton>
-        <Button type="button" variant="secondary" size="sm" onClick={() => setModalOpen(true)}>
+        <Button type="button" variant="outline" size="sm" onClick={() => setModalOpen(true)}>
           <PlusIcon data-icon="inline-start" />
           {tr("toolsList.addTool")}
         </Button>
@@ -274,6 +271,9 @@ function ToolsConfigInner({
           <CableIcon data-icon="inline-start" />
           {tr("toolsList.gatewayButton")}
         </Button>
+        <IconButton label={tr("toolsList.manageSecrets")} onClick={() => (onOpenSecrets ? onOpenSecrets() : setSecretsOpen(true))}>
+          <KeyRoundIcon />
+        </IconButton>
         {tools.length > TOOLS_PREVIEW_COUNT && !showAllTools && (
           <Button type="button" variant="ghost" size="sm" onClick={() => setShowAllTools(true)}>
             {tr("toolsList.showMore", { count: tools.length - TOOLS_PREVIEW_COUNT })}
