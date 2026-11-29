@@ -271,19 +271,24 @@ def create_prepare_agents_and_prompt_node(adapter: Any) -> Callable:
                 }
             agent_tools_for_prompt.append(tool_info)
 
-        todos_tool = await create_update_todos_tool(write_todos=_store_todos_on_run_state)
-        adapter._agent_tools_context["create_update_todos"] = make_tool_awaitable(todos_tool.func)
-        agent_tools_for_prompt.append(
-            {
-                "name": "create_update_todos",
-                "description": todos_tool.description,
-                "params_str": "todos: List[Dict[str, str]]",
-                "params_doc": (
-                    "todos: List of todo items, each with 'text' and 'status' ('pending' or 'completed')"
-                ),
-                "response_doc": "Returns the current list of todos with their status.",
-            }
-        )
+        # Existing supervisor configs always expose the callable. An explicit
+        # per-agent opt-out also removes it from the execution namespace.
+        if cfg.get("enable_todos") is False:
+            adapter._agent_tools_context.pop("create_update_todos", None)
+        else:
+            todos_tool = await create_update_todos_tool(write_todos=_store_todos_on_run_state)
+            adapter._agent_tools_context["create_update_todos"] = make_tool_awaitable(todos_tool.func)
+            agent_tools_for_prompt.append(
+                {
+                    "name": "create_update_todos",
+                    "description": todos_tool.description,
+                    "params_str": "todos: List[Dict[str, str]]",
+                    "params_doc": (
+                        "todos: List of todo items, each with 'text' and 'status' ('pending' or 'completed')"
+                    ),
+                    "response_doc": "Returns the current list of todos with their status.",
+                }
+            )
 
         runtime_thread_id = workspace_thread_id(cfg, state.thread_id)
         runtime_backends = resolve_runtime_backends(settings, cfg)
