@@ -99,3 +99,41 @@ The workstation run used the connector working tree based on CUGA `053afb67` and
 | Real Keycloak, FastMCP and Enrooted Context through CUGA `/stream` | Passed with two CUGA processes sharing the test database. Alice searched, expanded and read. Bob's read of the same handles returned unavailable. Conflicting credentials, cross-origin logout and reuse after logout were rejected. |
 | Published Chat agent and Qwen in two Chromium profiles | Passed with alternating turns and in a concurrent run. Both generated citations resolved to the source. Withdrawing the handbook denied a fresh read. A separate concurrent run encountered a model rate limit. |
 | Helm with external Secrets | The chart passed lint and rendered with the profile volume and credential Secret references. Cluster installation and PostgreSQL failover remain untested. |
+
+## Stored agent settings for deep research
+
+Set `feature_flags` in the stored agent JSON. For example, this supervisor can plan with todos
+and write `research_request.md` and `final_report.md` in the conversation workspace.
+The 60 calls include its file writes, delegations and the tools its CUGA researchers call.
+
+```json
+{
+  "agent": {"name": "Deep Research", "kind": "supervisor"},
+  "supervisor": {
+    "subAgents": [{"kind": "internal", "ref": "regulation-researcher"}],
+    "planApproval": false
+  },
+  "feature_flags": {
+    "max_tool_calls_per_run": 60,
+    "enable_filesystem_tools": true,
+    "enable_todos": true
+  }
+}
+```
+
+Create the referenced single agent with its research tools and the following flags if it
+should be able to start parallel helpers. Helpers inherit the researcher's file-tool setting.
+
+```json
+{
+  "agent": {"name": "Regulation Researcher", "kind": "single"},
+  "feature_flags": {"agent_spawn": true, "enable_filesystem_tools": false}
+}
+```
+
+Omit an override to use the server default. The same settings apply in draft chat and
+published chat. A ceiling of `0` removes the per-turn limit. The per-block and
+per-conversation limits still apply. A researcher's own turn limit applies when you chat
+with it directly. During a delegation the supervisor's turn limit governs the tree.
+`advanced_features.max_tool_calls_per_run` is also accepted, with `feature_flags`
+taking precedence. [Regression tests](../../tests/unit/test_stored_agent_research_settings.py)
