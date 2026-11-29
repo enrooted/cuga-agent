@@ -192,6 +192,8 @@
     }
   },
   "message": {
+    "allUnavailable": "Memory can’t be loaded right now. Refresh to try again.",
+    "needsSignIn": "Personal memory needs a signed-in user, and sign-in is turned off on this server.",
     "inventoryUnavailable": "Memory inventory is unavailable",
     "referencedUnavailable_one": "{{count}} referenced memory is no longer available",
     "referencedUnavailable_other": "{{count}} referenced memories are no longer available",
