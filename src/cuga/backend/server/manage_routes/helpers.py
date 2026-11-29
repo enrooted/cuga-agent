@@ -178,7 +178,7 @@ def policies_list_from_config(raw_policies: Any) -> list:
 
 
 def extract_agent_feature_overrides(config: dict[str, Any]) -> dict[str, bool | int | None]:
-    """Extract enable_todos, reflection_enabled, shortlisting_tool_threshold, cuga_lite_max_steps from config.
+    """Extract per-agent run settings. Missing or null overrides use the global default.
 
     Frontend uses feature_flags.max_steps -> cuga_lite_max_steps.
     """
@@ -216,6 +216,14 @@ def extract_agent_feature_overrides(config: dict[str, Any]) -> dict[str, bool | 
         else advanced.get("cuga_lite_max_steps")
     )
     out["cuga_lite_max_steps"] = int(max_steps_val) if max_steps_val is not None else None
+    limit = feature_flags.get("max_tool_calls_per_run", advanced.get("max_tool_calls_per_run"))
+    if limit is not None and (type(limit) is not int or limit < 0):
+        raise ValueError("max_tool_calls_per_run must be a non-negative integer")
+    out["max_tool_calls_per_run"] = limit
+    spawn = feature_flags.get("agent_spawn", advanced.get("agent_spawn"))
+    if spawn is not None and not isinstance(spawn, bool):
+        raise ValueError("agent_spawn must be a boolean")
+    out["agent_spawn"] = spawn
     return out
 
 
