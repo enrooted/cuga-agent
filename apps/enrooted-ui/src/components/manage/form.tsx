@@ -1,6 +1,23 @@
 /* Small form and layout pieces shared by the Manage pages. */
 import * as React from "react"
-import { CircleCheckIcon, InfoIcon, TriangleAlertIcon } from "lucide-react"
+import {
+  BotIcon,
+  BoxIcon,
+  CircleCheckIcon,
+  CpuIcon,
+  HistoryIcon,
+  InfoIcon,
+  LibraryIcon,
+  MessageSquareTextIcon,
+  ScrollTextIcon,
+  ShieldCheckIcon,
+  SlidersHorizontalIcon,
+  SparklesIcon,
+  TriangleAlertIcon,
+  WorkflowIcon,
+  WrenchIcon,
+  type LucideIcon,
+} from "lucide-react"
 
 import { AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -9,11 +26,37 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
 
-/** One collapsible section of the configuration (Carbon: AccordionItem). */
+const SECTION_ICONS: Record<string, LucideIcon> = {
+  agent: BotIcon,
+  instructions: ScrollTextIcon,
+  subagents: WorkflowIcon,
+  llm: CpuIcon,
+  sandbox: BoxIcon,
+  tools: WrenchIcon,
+  skills: SparklesIcon,
+  welcome: MessageSquareTextIcon,
+  features: SlidersHorizontalIcon,
+  policies: ShieldCheckIcon,
+  knowledge: LibraryIcon,
+  history: HistoryIcon,
+}
+
+/**
+ * One collapsible section of the configuration (Carbon: AccordionItem), drawn as
+ * a card with the section's icon. The icon is picked from the section id.
+ */
 export function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
+  const Icon = SECTION_ICONS[id]
   return (
-    <AccordionItem value={id}>
-      <AccordionTrigger className="px-4 font-heading text-sm font-medium">{title}</AccordionTrigger>
+    <AccordionItem value={id} className="mx-3 mt-3 rounded-xl border bg-(--surface-card) shadow-(--shadow-card) last:mb-3">
+      <AccordionTrigger className="items-center gap-3 rounded-xl px-3 py-2.5 font-heading text-sm font-medium hover:no-underline">
+        {Icon && (
+          <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-foreground/5 text-muted-foreground transition-colors group-hover/accordion-trigger:text-foreground group-aria-expanded/accordion-trigger:bg-primary/12 group-aria-expanded/accordion-trigger:text-link">
+            <Icon className="size-4" />
+          </span>
+        )}
+        {title}
+      </AccordionTrigger>
       <AccordionContent className="px-4">
         <div className="flex flex-col gap-4 pt-1 pb-2">{children}</div>
       </AccordionContent>
@@ -34,7 +77,7 @@ export function Notice({ kind, title, children, className }: { kind: NoticeKind;
     <div
       role={kind === "error" ? "alert" : "status"}
       className={cn(
-        "flex gap-2.5 rounded-md border border-l-4 bg-background/60 px-3 py-2 text-sm text-body",
+        "flex gap-2.5 rounded-lg border border-l-4 bg-background/60 px-3 py-2.5 text-sm text-body",
         kind === "success" ? "border-l-status-ok" : kind === "info" ? "border-l-accent-line" : "border-l-status-warn",
         className
       )}
