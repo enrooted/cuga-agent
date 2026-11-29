@@ -499,7 +499,7 @@ def create_prepare_tools_and_apps_node(adapter: Any, lc_bind_tools_meta: dict) -
         # ── agent_spawn: tool injection ────────────────────────────────────────────
         # Inject spawn_agent + get_agent_result when nesting is still allowed.
         # Done AFTER all tools are registered so children always inherit the parent set.
-        _agent_spawn_enabled = getattr(settings.agent_spawn, "enabled", False)
+        _agent_spawn_enabled = configurable.get("agent_spawn", settings.agent_spawn.enabled)
         _max_spawn_depth = getattr(settings.agent_spawn, "max_spawn_depth", 2)
         if _agent_spawn_enabled and _spawn_depth_now < _max_spawn_depth:
             from cuga.backend.agent_spawn import (
