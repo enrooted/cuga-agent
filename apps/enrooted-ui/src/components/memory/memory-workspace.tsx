@@ -8,6 +8,7 @@
  * Ported from cuga-agent/src/frontend_workspaces/frontend/src/memory/MemoryWorkspace.tsx
  * (Copyright IBM Corp., Apache-2.0)
  */
+import { useAuth } from "@/hooks/use-auth"
 import * as React from "react"
 import { useTranslation } from "react-i18next"
 import {
@@ -456,6 +457,7 @@ export function MemoryWorkspace({
   onOpenConversation,
 }: MemoryWorkspaceProps) {
   const { t } = useTranslation("memory")
+  const { authEnabled } = useAuth()
   // Promise-based confirmation, as the Carbon UI's `confirm()` (CarbonFeedback).
   const [pendingConfirm, setPendingConfirm] =
     React.useState<PendingConfirm | null>(null)
@@ -698,9 +700,15 @@ export function MemoryWorkspace({
     } else if (adminPage.status === "rejected") {
       errors.push(t("message.adminInventoryUnavailable"))
     }
-    setMessage(errors.join(". "))
+    // When nearly every request failed the cause is one thing (the memory service, or
+    // no signed-in identity), so say that once instead of listing each part.
+    setMessage(
+      errors.length >= 3
+        ? t(authEnabled ? "message.allUnavailable" : "message.needsSignIn")
+        : errors.join(". ")
+    )
     setLoading(false)
-  }, [agentId, canManage, focusEntityKey, memoryPageSize, t])
+  }, [agentId, authEnabled, canManage, focusEntityKey, memoryPageSize, t])
 
   React.useEffect(() => {
     void refreshData()
@@ -1114,7 +1122,7 @@ export function MemoryWorkspace({
 
   return (
     <div ref={rootRef} className="h-full overflow-y-auto">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-6 md:px-6">
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-8 sm:px-8 sm:py-12">
         {!serviceEnabled && (
           <Notice kind="warning" title={t("serviceOff.title")}>
             {t("serviceOff.body")}
@@ -1137,8 +1145,8 @@ export function MemoryWorkspace({
                 <p className="text-[0.6875rem] font-medium tracking-[0.1em] text-link uppercase">
                   {t("header.eyebrow")}
                 </p>
-                <h1 className="truncate text-2xl font-semibold">{agentName}</h1>
-                <p className="text-sm text-body">{t("header.userSubtitle")}</p>
+                <h1 className="truncate text-3xl font-semibold">{agentName}</h1>
+                <p className="text-base text-muted-foreground">{t("header.userSubtitle")}</p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <Button
@@ -1164,7 +1172,7 @@ export function MemoryWorkspace({
               </div>
             </header>
 
-            <MemoryPreferences className="glass-card rounded-xl border p-4" />
+            <MemoryPreferences className="glass-card rounded-2xl border p-5" />
 
             <div className="flex flex-wrap items-end gap-3">
               <InputGroup className="glass-card max-w-md min-w-56 flex-1">
@@ -1271,7 +1279,7 @@ export function MemoryWorkspace({
                 <p className="text-[0.6875rem] font-medium tracking-[0.1em] text-link uppercase">
                   {t("header.eyebrow")}
                 </p>
-                <h1 className="truncate text-2xl font-semibold">
+                <h1 className="truncate text-3xl font-semibold">
                   {t("header.adminTitle")}
                 </h1>
                 <p className="text-sm text-body">{t("header.adminSubtitle")}</p>
