@@ -194,6 +194,8 @@ async def build_agents_from_list(
                 auto_load_policies=agent_config.get("auto_load_policies", auto_load_policies),
                 checkpointer=checkpointer if shared else None,
             )
+            if agent_config.get("description"):
+                agent.description = agent_config["description"]
             feature_overrides = agent_config.get("feature_overrides") or {}
             agent._feature_overrides = {k: v for k, v in feature_overrides.items() if v is not None}
             memory_scope = agent_config.get("memory_scope")
@@ -337,6 +339,7 @@ async def build_agents_from_stored_subagents(
             agent_configs.append(
                 {
                     "name": ref,
+                    "description": agent_meta.get("description"),
                     "agent_id": f"{ref}--draft" if resolved_draft else ref,
                     "apps": [t["name"] for t in tools_list if t.get("name")],
                     "include_by_app": include_by_app,
