@@ -306,13 +306,12 @@ export function Composer({
 
   return (
     <div className="relative flex flex-col gap-1.5">
-      <AiDisclosure id={disclosureId} />
       {open && (
         <div
           role="listbox"
           id="cuga-slash-options"
           aria-label={t("composer.slashCommands")}
-          className="glass-card absolute inset-x-0 bottom-full z-20 mb-2 max-h-80 overflow-y-auto rounded-lg border p-1 text-popover-foreground shadow-md"
+          className="glass-card absolute inset-x-0 bottom-full z-20 mb-2 max-h-80 overflow-y-auto rounded-xl border p-1.5 text-popover-foreground"
           onMouseDown={(e) => e.preventDefault()}
         >
           {commandsLoading ? (
@@ -359,7 +358,9 @@ export function Composer({
       {/* Composer card (after OpenClaw): one rounded surface, text on top, controls below. */}
       <InputGroup
         className={cn(
-          "glass-card h-auto flex-col rounded-xl has-disabled:opacity-100",
+          "composer glass-card h-auto flex-col rounded-2xl border-border has-disabled:opacity-100",
+          // the composer has its own focus treatment (.composer in index.css)
+          "has-[[data-slot=input-group-control]:focus-visible]:border-transparent has-[[data-slot=input-group-control]:focus-visible]:ring-0",
           // dim the contents, not the card: opacity on a glass surface lets the
           // text behind it show through unblurred
           disabled && "*:opacity-60"
@@ -379,7 +380,7 @@ export function Composer({
           <div
             ref={mirrorRef}
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 overflow-hidden px-3.5 py-3 text-base whitespace-pre-wrap text-transparent wrap-break-word md:text-sm"
+            className="pointer-events-none absolute inset-0 overflow-hidden px-4 py-3.5 text-base whitespace-pre-wrap text-transparent wrap-break-word md:text-sm"
           >
             {segments.map((seg, i) =>
               seg.command ? (
@@ -403,7 +404,7 @@ export function Composer({
             aria-autocomplete="list"
             aria-controls={open ? "cuga-slash-options" : undefined}
             aria-activedescendant={open && match ? `cuga-slash-option-${match.name}` : undefined}
-            className="relative max-h-50 min-h-14 w-full px-3.5 py-3"
+            className="relative max-h-50 min-h-14 w-full px-4 py-3.5"
             onChange={(e) => {
               setValue(e.target.value)
               setCaret(e.target.selectionStart ?? 0)
@@ -418,8 +419,8 @@ export function Composer({
             }}
           />
         </div>
-        <InputGroupAddon align="block-end" className="justify-between">
-          <div className="flex items-center gap-1">
+        <InputGroupAddon align="block-end" className="justify-between gap-3 px-3 pb-2.5">
+          <div className="flex min-w-0 items-center gap-2">
             {attachmentsEnabled && (
               <Tooltip>
                 <TooltipTrigger
@@ -432,10 +433,12 @@ export function Composer({
                 <TooltipContent>{t("composer.attachFiles")}</TooltipContent>
               </Tooltip>
             )}
-            <span className="hidden pl-1 text-xs font-normal text-muted-foreground sm:inline">
+            <AiDisclosure id={disclosureId} className="pl-1" />
+          </div>
+          <div className="flex shrink-0 items-center gap-3">
+            <span className="hidden text-xs font-normal text-muted-foreground/80 lg:inline">
               {commands.length > 0 ? t("composer.hintWithCommands") : t("composer.hint")}
             </span>
-          </div>
           {isStreaming ? (
             <InputGroupButton variant="default" size="icon-sm" className="size-8 rounded-full" aria-label={t("composer.stop")} onClick={onStop}>
               <SquareIcon className="fill-current" />
@@ -452,6 +455,7 @@ export function Composer({
               <ArrowUpIcon />
             </InputGroupButton>
           )}
+          </div>
         </InputGroupAddon>
       </InputGroup>
       <input
