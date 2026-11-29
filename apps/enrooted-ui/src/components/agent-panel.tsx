@@ -814,17 +814,19 @@ export function AgentPanel(props: {
     section === "configuration" && isSupervisor
       ? { key: "supervised", icon: WorkflowIcon }
       : SECTION_META[section]
-  const HeaderIcon = isSupervisor ? WorkflowIcon : AppWindowIcon
+  const HeaderIcon = isSupervisor ? WorkflowIcon : BotIcon
   const SectionIcon = meta.icon
 
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex items-start justify-between gap-2 border-b px-4 py-4">
-        <div className="flex min-w-0 items-start gap-2.5">
-          <HeaderIcon className="mt-0.5 size-5 shrink-0 text-primary" />
+        <div className="flex min-w-0 items-start gap-3">
+          <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/12 text-link ring-1 ring-primary/20">
+            <HeaderIcon className="size-5" />
+          </span>
           <div className="min-w-0">
-            <p className="text-sm font-semibold">{agentConfig.name}</p>
-            <p className="mt-0.5 text-xs leading-snug text-muted-foreground">{agentConfig.description}</p>
+            <p className="font-heading text-sm font-semibold">{agentConfig.name}</p>
+            <p className="mt-0.5 line-clamp-3 text-xs leading-snug text-muted-foreground">{agentConfig.description}</p>
             {agentConfig.configVersion != null && (
               <Badge variant="outline" className="mt-2">
                 {t("panel.configVersion", { version: agentConfig.configVersion })}
@@ -854,7 +856,7 @@ export function AgentPanel(props: {
         {sections.map((s) => (
           <TabsContent key={s.id} value={s.id} className="flex min-h-0 flex-1 flex-col">
             <div className="flex items-start gap-2.5 px-4 pt-4 pb-3">
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-foreground/5 text-muted-foreground">
                 <SectionIcon className="size-4" />
               </span>
               <div className="min-w-0">
