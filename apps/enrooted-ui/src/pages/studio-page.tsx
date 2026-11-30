@@ -160,7 +160,7 @@ export function StudioPage() {
           <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-6 py-8">
             <header className="flex flex-col gap-2">
               <p className="text-[0.6875rem] font-medium tracking-[0.1em] text-link uppercase">{t("page.eyebrow")}</p>
-              <h2 className="text-2xl font-semibold">{t("page.heading")}</h2>
+              <h2 className="text-3xl font-semibold">{t("page.heading")}</h2>
               <p className="text-sm text-body">
                 {t("page.intro")}
                 {status ? (

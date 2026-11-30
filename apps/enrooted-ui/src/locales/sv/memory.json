@@ -192,6 +192,8 @@
     }
   },
   "message": {
+    "allUnavailable": "Minnet kan inte läsas in just nu. Uppdatera för att försöka igen.",
+    "needsSignIn": "Personligt minne kräver en inloggad användare, och inloggning är avstängd på den här servern.",
     "inventoryUnavailable": "Minneslistan är inte tillgänglig",
     "referencedUnavailable_one": "{{count}} refererat minne finns inte längre",
     "referencedUnavailable_other": "{{count}} refererade minnen finns inte längre",

@@ -89,13 +89,13 @@
     --secondary: #F4F6FA;
     --secondary-foreground: #0D1835;
     --muted: #F4F6FA;
-    --muted-foreground: #3D4560;
+    --muted-foreground: #5B6379;             /* secondary text: navy 68 % (derived; 6:1 on white) so it sits below body text */
     --accent: rgba(0, 194, 203, 0.08);      /* hover tone (beslut I, not in the rule registry) */
     --accent-foreground: #0D1835;
     --destructive: #FF7A00;
     --status-ok: #22C55E;
     --status-warn: #FF7A00;
-    --border: #CFD3DD;
+    --border: #DFE3EB;                       /* hairlines: navy 14 % (derived). Controls keep navy 20 % below. */
     --input: #CFD3DD;
     --ring: #00787E;                         /* focus: turquoise link tone on light */
     --link: #00787E;
@@ -112,7 +112,7 @@
     --sidebar-primary-foreground: #0D1835;
     --sidebar-accent: rgba(0, 194, 203, 0.08);
     --sidebar-accent-foreground: #0D1835;
-    --sidebar-border: #CFD3DD;
+    --sidebar-border: #DFE3EB;
     --sidebar-ring: #00787E;
 }
 
@@ -133,7 +133,7 @@
     --accent: rgba(0, 194, 203, 0.12);
     --accent-foreground: #FFFFFF;
     --destructive: #FF7A00;
-    --border: #3D4560;
+    --border: #283357;                       /* hairlines: quieter than the navy 80 % kept for controls */
     --input: #3D4560;
     --ring: #00C2CB;
     --link: #00C2CB;
@@ -144,7 +144,7 @@
     --sidebar-primary-foreground: #0D1835;
     --sidebar-accent: rgba(0, 194, 203, 0.12);
     --sidebar-accent-foreground: #FFFFFF;
-    --sidebar-border: #3D4560;
+    --sidebar-border: #283357;
     --sidebar-ring: #00C2CB;
     color-scheme: dark;
 }
@@ -155,6 +155,18 @@
   }
   body {
     @apply bg-background text-foreground antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  /* Quiet, thin scrollbars that take the theme's colour. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--foreground) 18%, transparent) transparent;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--primary) 30%, transparent);
+  }
+  h1, h2, h3 {
+    letter-spacing: -0.011em;
   }
   html {
     @apply font-sans;
@@ -169,8 +181,8 @@
   }
   /* Lato has no 500/600: CSS font matching already picks 400 for medium and
      700 for semibold, so only the allowed weights are ever rendered. */
-  /* Cards and bubbles carry no shadow; depth comes from the glass surfaces below. */
-  [data-slot="card"], [data-slot="bubble-content"] { box-shadow: none; }
+  /* Bubbles carry no shadow. Cards get the soft card elevation defined with the glass surfaces. */
+  [data-slot="bubble-content"] { box-shadow: none; }
 }
 
 /* Loading indicator (TRI-3): the tri-colour trilogin, 360° in 2.4 s, linear.
@@ -185,28 +197,49 @@
    enrooted palette. These rules sit outside Tailwind's layers on purpose, so
    they win over the components' own bg-* utilities.
 
-   Backdrop: two soft washes of turquoise and green behind the whole app, so
-   the glass has something to refract. */
+   The 2026-11-28 revision added depth (edge light and navy shadows), a richer
+   backdrop and short entrances; see references/design.md §5 in the skill. */
+/* Depth: a hairline of light on the top edge of every glass surface, and three
+   soft navy shadows (card < float < overlay). Shadows are navy, never black. */
 :root {
-    --glass-blur: blur(12px) saturate(1.6);
-    --glass-chrome: color-mix(in srgb, var(--sidebar) 70%, transparent);
-    --glass-card: color-mix(in srgb, var(--card) 72%, transparent);
-    --glass-popover: color-mix(in srgb, var(--popover) 80%, transparent);
-    --backdrop-1: rgba(0, 194, 203, 0.16);
-    --backdrop-2: rgba(34, 197, 94, 0.10);
-}
-.dark {
-    --glass-chrome: color-mix(in srgb, #1A2542 55%, transparent);
-    --glass-card: color-mix(in srgb, #1A2542 68%, transparent);
-    --glass-popover: color-mix(in srgb, #1A2542 82%, transparent);
+    --glass-blur: blur(20px) saturate(1.8);
+    --glass-chrome: color-mix(in srgb, var(--sidebar) 62%, transparent);
+    --glass-card: color-mix(in srgb, var(--card) 74%, transparent);
+    --glass-popover: color-mix(in srgb, var(--popover) 82%, transparent);
+    --glass-edge: inset 0 1px 0 rgba(255, 255, 255, 0.75);
+    --surface-card: color-mix(in srgb, var(--card) 86%, transparent);
+    --backdrop-base: linear-gradient(180deg, #F3F6FB 0%, #F8FAFD 45%, #FFFFFF 100%);
     --backdrop-1: rgba(0, 194, 203, 0.20);
     --backdrop-2: rgba(34, 197, 94, 0.12);
+    --backdrop-3: rgba(13, 24, 53, 0.05);
+    --shadow-card: 0 1px 2px rgba(13, 24, 53, 0.04), 0 6px 20px -12px rgba(13, 24, 53, 0.12);
+    --shadow-float: 0 1px 2px rgba(13, 24, 53, 0.05), 0 12px 32px -12px rgba(13, 24, 53, 0.18);
+    --shadow-overlay: 0 2px 6px rgba(13, 24, 53, 0.06), 0 28px 64px -20px rgba(13, 24, 53, 0.32);
+    --focus-glow: 0 0 0 1px var(--accent-line), 0 0 0 4px color-mix(in srgb, var(--primary) 18%, transparent);
 }
+.dark {
+    --glass-chrome: color-mix(in srgb, #1A2542 50%, transparent);
+    --glass-card: color-mix(in srgb, #1A2542 66%, transparent);
+    --glass-popover: color-mix(in srgb, #1A2542 84%, transparent);
+    --glass-edge: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    --surface-card: color-mix(in srgb, #1A2542 58%, transparent);
+    --backdrop-base: linear-gradient(180deg, #0A1330 0%, #0D1835 55%, #0B152F 100%);
+    --backdrop-1: rgba(0, 194, 203, 0.22);
+    --backdrop-2: rgba(34, 197, 94, 0.12);
+    --backdrop-3: rgba(0, 120, 126, 0.16);
+    --shadow-card: 0 1px 2px rgba(3, 8, 24, 0.3), 0 8px 24px -14px rgba(3, 8, 24, 0.6);
+    --shadow-float: 0 1px 2px rgba(3, 8, 24, 0.35), 0 16px 40px -14px rgba(3, 8, 24, 0.7);
+    --shadow-overlay: 0 2px 6px rgba(3, 8, 24, 0.4), 0 32px 72px -20px rgba(3, 8, 24, 0.85);
+}
+/* Backdrop: a soft vertical wash plus three blurred lights (turquoise top right,
+   green bottom left, a cool haze top left), so the glass has something to refract. */
 .app-backdrop {
     background-color: var(--background);
     background-image:
-        radial-gradient(52rem 34rem at 78% -8%, var(--backdrop-1), transparent 62%),
-        radial-gradient(46rem 32rem at 12% 108%, var(--backdrop-2), transparent 60%);
+        radial-gradient(56rem 36rem at 82% -10%, var(--backdrop-1), transparent 62%),
+        radial-gradient(48rem 34rem at 8% 110%, var(--backdrop-2), transparent 60%),
+        radial-gradient(40rem 28rem at 18% -12%, var(--backdrop-3), transparent 65%),
+        var(--backdrop-base);
 }
 /* Tier 1: navigation chrome (rail, conversation list, title bar, agent panel). */
 .glass-chrome {
@@ -219,6 +252,20 @@
     background: var(--glass-card);
     -webkit-backdrop-filter: var(--glass-blur);
     backdrop-filter: var(--glass-blur);
+    box-shadow: var(--glass-edge), var(--shadow-float);
+}
+/* Cards that rest on the page: a lightly translucent fill and the smallest shadow. */
+[data-slot="card"] {
+    background: var(--surface-card);
+    box-shadow: var(--glass-edge), var(--shadow-card);
+}
+/* A card that is one link or button: lifts a little under the pointer. */
+.card-interactive {
+    transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
+}
+.card-interactive:hover, .card-interactive:focus-within {
+    transform: translateY(-2px);
+    box-shadow: var(--glass-edge), var(--shadow-float);
 }
 /* Menus, popovers, dialogs and drawers. */
 [data-slot="dropdown-menu-content"], [data-slot="dropdown-menu-sub-content"], [data-slot="popover-content"],
@@ -227,6 +274,38 @@
     background: var(--glass-popover);
     -webkit-backdrop-filter: var(--glass-blur);
     backdrop-filter: var(--glass-blur);
+    box-shadow: var(--glass-edge), var(--shadow-overlay);
+}
+/* The composer: the one control the whole chat is about. Focus shows as a
+   turquoise hairline and a soft glow instead of the heavy default ring. */
+.composer {
+    transition: box-shadow 160ms ease, border-color 160ms ease;
+}
+.composer:focus-within {
+    border-color: transparent;
+    box-shadow: var(--glass-edge), var(--focus-glow), var(--shadow-float);
+}
+/* The trilogin on the start page sits in a soft pool of the accent colour. */
+.mark-halo {
+    position: relative;
+    isolation: isolate;
+}
+.mark-halo::before {
+    content: "";
+    position: absolute;
+    inset: -70%;
+    z-index: -1;
+    border-radius: 9999px;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--primary) 26%, transparent), transparent 72%);
+}
+/* Entrances: 200 ms, a few pixels, once. Nothing loops except the spinner. */
+@keyframes enrooted-rise { from { opacity: 0; transform: translateY(6px); } }
+.rise-in { animation: enrooted-rise 220ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.rise-in-1 { animation-delay: 60ms; }
+.rise-in-2 { animation-delay: 120ms; }
+@media (prefers-reduced-motion: reduce) {
+    .rise-in { animation: none; }
+    .card-interactive, .card-interactive:hover, .card-interactive:focus-within { transform: none; transition: none; }
 }
 /* Browsers without backdrop-filter get near-opaque surfaces, so text stays readable. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -238,3 +317,9 @@
 [data-sonner-toast][data-type="success"] [data-icon] { color: var(--status-ok); }
 [data-sonner-toast][data-type="error"] [data-icon],
 [data-sonner-toast][data-type="warning"] [data-icon] { color: var(--status-warn); }
+
+/* Form fields read as fields on the tinted backdrop: a lightly filled well in light mode
+   (dark mode already fills them through the components' dark:bg-input/30). */
+:root:not(.dark) :is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"], [data-slot="native-select"]) {
+    background-color: color-mix(in srgb, var(--card) 78%, transparent);
+}

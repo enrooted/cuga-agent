@@ -24,6 +24,10 @@
   },
   "dashboard": {
     "createAgent": "Skapa agent",
+    "newAgent": {
+      "title": "Ny agent",
+      "hint": "Börja med en tom agent och lägg sedan till verktyg, färdigheter och kunskap."
+    },
     "eyebrow": "Arbetsyta",
     "title": "Agentöversikt",
     "intro": "Välj en agent för att konfigurera och testa den.",

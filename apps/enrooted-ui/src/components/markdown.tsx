@@ -79,7 +79,7 @@ export function Markdown({
         const text = String(code ?? "")
         const isBlock = node?.position?.start.line !== node?.position?.end.line || /language-/.test(cls ?? "")
         if (!isBlock) {
-          return <code className="rounded bg-muted px-1 py-0.5 font-mono text-[0.85em]">{code}</code>
+          return <code className="rounded-sm bg-foreground/6 px-1 py-0.5 font-mono text-[0.85em] text-foreground">{code}</code>
         }
         const language = /language-([\w-]+)/.exec(cls ?? "")?.[1] ?? ""
         return <FencedCode code={text} language={language} size={size} />
@@ -96,12 +96,12 @@ export function Markdown({
         <summary className="cursor-pointer text-sm font-medium text-foreground">{children}</summary>
       ),
       table: ({ children }) => (
-        <div className="my-2 overflow-x-auto">
-          <table className="w-full border-collapse text-sm">{children}</table>
+        <div className="my-3 overflow-x-auto rounded-lg border">
+          <table className="w-full border-collapse text-sm [&_tbody_tr:last-child>td]:border-b-0">{children}</table>
         </div>
       ),
-      th: ({ children }) => <th className="border px-2 py-1 text-left font-medium">{children}</th>,
-      td: ({ children }) => <td className="border px-2 py-1 align-top">{children}</td>,
+      th: ({ children }) => <th className="border-b bg-muted/70 px-3 py-2 text-left text-xs font-medium text-foreground">{children}</th>,
+      td: ({ children }) => <td className="border-b px-3 py-2 align-top">{children}</td>,
       // custom element produced by injectCitations
       "cuga-cite": ({ n }: { n?: string }) => {
         const num = Number(n)

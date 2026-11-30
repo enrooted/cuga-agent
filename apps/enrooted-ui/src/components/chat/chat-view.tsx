@@ -1,6 +1,6 @@
 import * as React from "react"
 import { useTranslation } from "react-i18next"
-import { LockIcon, RotateCcwIcon, UploadIcon } from "lucide-react"
+import { ArrowUpRightIcon, LockIcon, RotateCcwIcon, UploadIcon } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -270,9 +270,11 @@ export function ChatView({
               <Skeleton className="ml-auto h-10 w-2/5" />
             </div>
           ) : showHomescreen ? (
-            <div className="mx-auto flex max-w-2xl flex-col items-center gap-4 px-6 pb-6 text-center">
-              <AgentMark className="size-12" />
-              <h2 className="text-2xl font-semibold">{hs.greeting ?? t("home.greeting")}</h2>
+            <div className="rise-in mx-auto flex max-w-2xl flex-col items-center gap-5 px-6 pb-8 text-center">
+              <span className="mark-halo">
+                <AgentMark className="size-14" />
+              </span>
+              <h2 className="text-3xl font-semibold text-balance sm:text-[2.125rem] sm:leading-tight">{hs.greeting ?? t("home.greeting")}</h2>
             </div>
           ) : (
             <MessageScrollerProvider autoScroll>
@@ -341,12 +343,13 @@ export function ChatView({
         </div>
 
         {showHomescreen && (
-          <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 pt-4">
+          <div className="rise-in rise-in-1 mx-auto flex w-full max-w-2xl flex-col gap-8 px-4 pt-5">
             {starters.length > 0 && (
               <div className="flex flex-wrap justify-center gap-2">
                 {starters.map((label) => (
-                  <Button key={label} variant="outline" size="sm" className="rounded-full" onClick={() => void chat.send(label)}>
+                  <Button key={label} variant="outline" className="h-auto min-h-9 max-w-full rounded-full px-4 py-1.5 whitespace-normal shadow-(--shadow-card)" onClick={() => void chat.send(label)}>
                     {label}
+                    <ArrowUpRightIcon data-icon="inline-end" className="text-muted-foreground" />
                   </Button>
                 ))}
               </div>

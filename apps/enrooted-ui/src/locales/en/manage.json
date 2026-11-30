@@ -24,6 +24,10 @@
   },
   "dashboard": {
     "createAgent": "Create agent",
+    "newAgent": {
+      "title": "New agent",
+      "hint": "Start from a blank agent, then add tools, skills and knowledge."
+    },
     "eyebrow": "Workspace",
     "title": "Agent dashboard",
     "intro": "Select an agent to configure it and try it out.",
