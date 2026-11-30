@@ -444,6 +444,8 @@ class TestBuildAgentsFromStoredSubAgents:
                     "enable_todos": True,
                     "reflection": False,
                     "max_steps": 12,
+                    "max_tool_calls_per_run": 24,
+                    "agent_spawn": True,
                     "enable_filesystem_tools": True,
                     "shortlisting_tool_threshold": 7,
                 },
@@ -463,6 +465,8 @@ class TestBuildAgentsFromStoredSubAgents:
         assert overrides.get("enable_todos") is True
         assert overrides.get("reflection_enabled") is False
         assert overrides.get("cuga_lite_max_steps") == 12
+        assert overrides["max_tool_calls_per_run"] == 24
+        assert overrides["agent_spawn"] is True
         assert overrides.get("enable_filesystem_tools") is True
         assert overrides.get("shortlisting_tool_threshold") == 7
 

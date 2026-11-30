@@ -791,11 +791,7 @@ async def _build_published_default_agent(
         policy_system=state.policy_system,
         tool_provider=tool_provider,
         llm_config=startup_llm_cfg or None,
-        enable_todos=overrides.get("enable_todos"),
-        reflection_enabled=overrides.get("reflection_enabled"),
-        shortlisting_tool_threshold=overrides.get("shortlisting_tool_threshold"),
-        cuga_lite_max_steps=overrides.get("cuga_lite_max_steps"),
-        enable_filesystem_tools=overrides.get("enable_filesystem_tools"),
+        **overrides,
         special_instructions=agent_registry.agent_special_instructions(startup_config or {}),
         supervisor_id=state.agent_id,
         **await agent_registry.supervisor_graph_overrides(
@@ -1469,11 +1465,7 @@ async def _app_lifespan(app: FastAPI):
         langfuse_handler=langfuse_handler,
         policy_system=draft_policy,
         tool_provider=draft_tool_provider,
-        enable_todos=draft_overrides.get("enable_todos"),
-        reflection_enabled=draft_overrides.get("reflection_enabled"),
-        shortlisting_tool_threshold=draft_overrides.get("shortlisting_tool_threshold"),
-        cuga_lite_max_steps=draft_overrides.get("cuga_lite_max_steps"),
-        enable_filesystem_tools=draft_overrides.get("enable_filesystem_tools"),
+        **draft_overrides,
         llm_config=_draft_llm_cfg or None,
         special_instructions=agent_registry.agent_special_instructions(draft_config or {}),
         supervisor_id=draft_agent_id,
@@ -2396,6 +2388,8 @@ async def event_stream(
         checkpoint_thread_id=checkpoint_thread_id,
         tracker=local_tracker,
         policy_system=run_agent.policy_system,
+        max_tool_calls_per_run=getattr(run_agent, "max_tool_calls_per_run", None),
+        agent_spawn=getattr(run_agent, "agent_spawn", None),
         enable_todos=getattr(run_agent, "enable_todos", None),
         reflection_enabled=getattr(run_agent, "reflection_enabled", None),
         shortlisting_tool_threshold=getattr(run_agent, "shortlisting_tool_threshold", None),
@@ -3400,6 +3394,7 @@ async def _resolve_stream_agent(
                 draft=use_draft,
             )
 
+            overrides = _extract_agent_feature_overrides(config)
             if kind == "supervisor":
                 from cuga.supervisor_utils.supervisor_config import build_agents_from_stored_subagents
 
@@ -3428,6 +3423,7 @@ async def _resolve_stream_agent(
                     tool_provider=CombinedToolProvider(agent_id=agent_id),
                     llm_config=sup_llm_config,
                     special_instructions=agent_registry.agent_special_instructions(config),
+                    **overrides,
                     supervisor_agents=agents_dict,
                     supervisor_enabled=True,
                     supervisor_plan_approval=bool(supervisor_cfg.get("planApproval")),
@@ -3437,7 +3433,6 @@ async def _resolve_stream_agent(
                 # Single agent with its own tools/LLM/special_instructions — built the same way
                 # app_state.agent / draft_app_state.agent are at startup, just parameterized by
                 # this agent_id's stored config instead of cuga-default's.
-                overrides = _extract_agent_feature_overrides(config)
                 tools_list = config.get("tools") or []
                 tools_include_by_app = {
                     t["name"]: t["include"]
@@ -3455,11 +3450,7 @@ async def _resolve_stream_agent(
                     ),
                     llm_config=config.get("llm") or None,
                     special_instructions=agent_registry.agent_special_instructions(config),
-                    enable_todos=overrides.get("enable_todos"),
-                    reflection_enabled=overrides.get("reflection_enabled"),
-                    shortlisting_tool_threshold=overrides.get("shortlisting_tool_threshold"),
-                    cuga_lite_max_steps=overrides.get("cuga_lite_max_steps"),
-                    enable_filesystem_tools=overrides.get("enable_filesystem_tools"),
+                    **overrides,
                     supervisor_enabled=False,
                 )
 

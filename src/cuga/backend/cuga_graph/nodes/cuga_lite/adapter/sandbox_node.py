@@ -205,6 +205,7 @@ def create_sandbox_node(adapter: Any, base_thread_id: Any, base_apps_list: Any) 
         ToolCallTracker.seed_call_budget(
             getattr(state, "tool_calls_used_run", 0),
             getattr(state, "tool_calls_used_thread", 0),
+            max_tool_calls_per_run=configurable.get("max_tool_calls_per_run"),
         )
 
         try:

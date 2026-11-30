@@ -36,16 +36,8 @@ async def _apply_config_and_rebuild(
     if tp is not None and hasattr(tp, "reset"):
         tp.reset()
     overrides = extract_agent_feature_overrides(config or {})
-    if overrides["enable_todos"] is not None:
-        agent.enable_todos = overrides["enable_todos"]
-    if overrides["reflection_enabled"] is not None:
-        agent.reflection_enabled = overrides["reflection_enabled"]
-    if overrides["shortlisting_tool_threshold"] is not None:
-        agent.shortlisting_tool_threshold = overrides["shortlisting_tool_threshold"]
-    if overrides["cuga_lite_max_steps"] is not None:
-        agent.cuga_lite_max_steps = overrides["cuga_lite_max_steps"]
-    if overrides["enable_filesystem_tools"] is not None:
-        agent.enable_filesystem_tools = overrides["enable_filesystem_tools"]
+    for key, value in overrides.items():
+        setattr(agent, key, value)
     llm_cfg = (config or {}).get("llm") or {}
     agent.llm_config = llm_cfg if llm_cfg else None
     from cuga.backend.server.agent_registry import (

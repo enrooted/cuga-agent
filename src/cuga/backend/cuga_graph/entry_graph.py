@@ -61,6 +61,8 @@ class CugaEntryGraph:
         supervisor_plan_approval: bool = False,
         supervisor_interactive: bool = True,
         supervisor_id: Optional[str] = None,
+        max_tool_calls_per_run: Optional[int] = None,
+        agent_spawn: Optional[bool] = None,
     ):
         self.final_answer_agent = FinalAnswerNode(FinalAnswerAgent.create())
         self.followup = SuggestHumanActions()
@@ -83,6 +85,8 @@ class CugaEntryGraph:
         self.filesystem_sync = (
             filesystem_sync if filesystem_sync is not None else settings.policy.filesystem_sync
         )
+        self.max_tool_calls_per_run = max_tool_calls_per_run
+        self.agent_spawn = agent_spawn
         self.enable_todos = enable_todos
         self.reflection_enabled = reflection_enabled
         self.shortlisting_tool_threshold = shortlisting_tool_threshold

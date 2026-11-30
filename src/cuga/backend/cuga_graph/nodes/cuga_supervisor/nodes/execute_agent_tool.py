@@ -374,6 +374,7 @@ def create_execute_agent_tool_node(adapter: Any) -> Callable:
         ToolCallTracker.seed_call_budget(
             getattr(state, "tool_calls_used_run", 0),
             getattr(state, "tool_calls_used_thread", 0),
+            max_tool_calls_per_run=(config or {}).get("configurable", {}).get("max_tool_calls_per_run"),
         )
 
         try:
