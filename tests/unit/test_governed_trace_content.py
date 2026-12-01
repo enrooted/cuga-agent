@@ -175,7 +175,7 @@ def test_utf8_budget_and_credentials():
 
 
 @pytest.mark.asyncio
-async def test_prior_turn_receipt_and_child_union(monkeypatch):
+async def test_prior_turn_receipt_and_child_union(monkeypatch, capture):
     from cuga.backend.server.auth import delegated_sessions
 
     saved = {}
@@ -197,11 +197,29 @@ async def test_prior_turn_receipt_and_child_union(monkeypatch):
     lineage = trace_lineage.Lineage(known=True)
     token = trace_lineage.current.set(lineage)
     try:
-        lineage.include("profile", "signature", [SECRET])
+        trace_lineage.registry_release(
+            "private",
+            AUTHORITY,
+            "search_employee_handbook",
+            json.dumps(
+                {
+                    "status": "ok",
+                    "hits": [passage(SECRET)],
+                    "context": None,
+                }
+            ),
+            "handbook_search",
+        )
         with trace_lineage.tool_call("child"), trace_lineage.child_context(fresh=True, tool_name="child"):
             child = trace_lineage.current.get()
             assert child.known and child.evidence == {SECRET}
-            child.include("profile", "signature", ["ev1.key.child"])
+            trace_lineage.registry_release(
+                "private",
+                AUTHORITY,
+                "expand_evidence",
+                json.dumps({"passages": [passage("ev1.key.child")]}),
+                "handbook_expand",
+            )
         await trace_lineage.persist("scoped", graph, "turn1")
         for thread, expected in (("other", False), ("scoped", True)):
             restored = trace_lineage.Lineage()
@@ -382,10 +400,16 @@ def test_account_authenticated_releases_and_inherit_all_passages(capture, tool):
         ("private", AUTHORITY, "search_" + "a" * 57, {}, "untracked_tool"),
     ],
 )
-def test_untrusted_or_unaccounted_tool_forbids_entire_call(capture, profile, authority, tool, body, reason):
+def test_untrusted_or_unaccounted_tool_forbids_entire_call(
+    capture, monkeypatch, profile, authority, tool, body, reason
+):
     lineage = trace_lineage.Lineage(known=True)
     token = trace_lineage.current.set(lineage)
     try:
+        if profile == "foreign":
+            foreign = PROFILE.model_copy(update={"resource_url": "https://different.example.org/mcp"})
+            monkeypatch.setattr(delegation, "profiles", lambda: {"private": PROFILE, "foreign": foreign})
+            authority = delegation.fingerprint(foreign.model_dump())
         if reason == "untrusted_authority":
             body = {"status": "ok", "hits": [passage(SECRET)], "context": None}
         with trace_lineage.tool_call("registered"):
