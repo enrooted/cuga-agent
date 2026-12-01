@@ -378,6 +378,7 @@ inference_disable_ssl = false  # Disable SSL verification for all inference conn
 llm_http_timeout = 61  # Seconds; OpenAI/Azure/OpenRouter only (see DEFAULT_LLM_HTTP_TIMEOUT in config.py). Env: CUGA_LLM_HTTP_TIMEOUT or LLM_HTTP_TIMEOUT
 
 [observability]
+metadata_only = false  # Private agent-turn OTLP spans. See deployment/enrooted/metadata-tracing.md.
 openlit = false  # Enable OpenLit LLM observability via OpenTelemetry (OTLP). Requires: pip install cuga[observability]
 # Local OpenLit pricing.json path (airgapped). Empty = bundled asset under observability/assets/.
 # Env: DYNACONF_OBSERVABILITY__PRICING_JSON

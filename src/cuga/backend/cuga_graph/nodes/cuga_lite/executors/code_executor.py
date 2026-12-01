@@ -165,7 +165,7 @@ class CodeExecutor:
         # are variables from earlier blocks and must not be counted or made
         # awaitable. Names starting with '_' are internal injections.
         _locals = {
-            key: counted_tool_call(value)
+            key: counted_tool_call(value, key)
             if inspect.iscoroutinefunction(value) and not key.startswith('_')
             else value
             for key, value in _locals.items()

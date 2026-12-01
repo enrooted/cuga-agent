@@ -115,6 +115,16 @@ async def post_registry_call(
     user-mode gateway tool), the call is sent once more with that instance's token only.
     A GatewayAccessError (no user, no role) becomes the call's error text.
     """
+    from cuga.backend.observability.metadata import record_registry_status
+
+    status, body = await _post_registry_call(session, url, payload, timeout_seconds)
+    record_registry_status(status)
+    return status, body
+
+
+async def _post_registry_call(
+    session: aiohttp.ClientSession, url: str, payload: dict, timeout_seconds: float
+) -> tuple[int, str]:
     from cuga.backend.server.auth import gateway_tokens
     from cuga.backend.tools_env.registry import mcp_gateway
 
@@ -125,9 +135,15 @@ async def post_registry_call(
         return 403, "Untrusted registry connection."
     # Generic tools retain the existing HTTP behavior when delegation is disabled.
     redirect_policy = {"allow_redirects": False} if turn or keycloak_exchange.delegation.enabled() else {}
+    from cuga.backend.observability import metadata
+
+    headers = _CALL_HEADERS
+    if (parent := metadata.traceparent()) and keycloak_exchange.trusted_registry_url(url):
+        headers = {**headers, metadata.REGISTRY_TRACE_HEADER: parent}
+        redirect_policy = {"allow_redirects": False}
     timeout = aiohttp.ClientTimeout(total=timeout_seconds)
     async with session.post(
-        url, json=payload, headers=_CALL_HEADERS, timeout=timeout, **redirect_policy
+        url, json=payload, headers=headers, timeout=timeout, **redirect_policy
     ) as response:
         status, text = response.status, await response.text()
     try:
@@ -143,7 +159,7 @@ async def post_registry_call(
     if not extra:
         return status, text
     async with session.post(
-        url, json=payload, headers={**_CALL_HEADERS, **extra}, timeout=timeout, **redirect_policy
+        url, json=payload, headers={**headers, **extra}, timeout=timeout, **redirect_policy
     ) as response:
         return response.status, await response.text()
 

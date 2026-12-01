@@ -926,6 +926,9 @@ async def lifespan(app: FastAPI):
     owners, cancelled the background tasks and closed the stores. It is also closed
     when startup fails after it was opened (aiosqlite runs a non-daemon thread).
     """
+    from cuga.backend.observability.metadata import check_startup
+
+    check_startup()
     await _open_checkpointer()
     try:
         await _initialize_conversation_storage()
@@ -2142,6 +2145,9 @@ async def event_stream(
         yield StreamEvent(name="Error", data=message).format(app_state.output_format, thread_id=thread_id)
         return
     checkpoint_thread_id = _checkpoint_thread_id(thread_id, user_id, runtime_agent_id, entry)
+    from cuga.backend.observability.metadata import describe_turn
+
+    describe_turn(checkpoint_thread_id, bool(resume))
     # WXO renders every event as assistant text; its chunks already carry thread_id (#774).
     if issued_thread_id and app_state.output_format != "wxo":
         yield StreamEvent(name="thread_created", data=issued_thread_id).format(

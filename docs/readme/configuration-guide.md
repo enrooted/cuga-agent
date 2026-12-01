@@ -1436,3 +1436,8 @@ uv run pytest -m pgvector -o addopts="-ra --strict-markers --import-mode=importl
 ## Evaluation
 
 For information on how to evaluate, see the [CUGA Evaluation Documentation](../../src/cuga/evaluation/README.md)
+
+
+## Metadata-only agent tracing
+
+Set `DYNACONF_OBSERVABILITY__METADATA_ONLY=true` to send agent turn metadata to a private OTLP/HTTP Collector. Set `CUGA_METADATA_OTLP_ENDPOINT` to the full traces endpoint. The API and registry must use compatible tracing settings. [Configuration, privacy limits and troubleshooting](../../deployment/enrooted/metadata-tracing.md)

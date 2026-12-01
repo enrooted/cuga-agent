@@ -253,7 +253,7 @@ def init_openlit() -> None:
             from cuga.config import settings
 
             openlit_enabled = getattr(getattr(settings, "observability", None), "openlit", False)
-            if not openlit_enabled:
+            if not openlit_enabled or getattr(settings.observability, "metadata_only", False) is True:
                 return
         except Exception as e:
             logger.warning(f"OpenLit: could not read observability settings: {e}")

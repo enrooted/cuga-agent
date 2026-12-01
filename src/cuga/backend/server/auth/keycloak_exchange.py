@@ -36,14 +36,23 @@ async def bind_turn(request: Request):
     turn = Turn(handle) if handle else None
     from cuga.backend.evidence_privacy import install_log_redaction, private_turn
 
+    from cuga.backend.observability import metadata
+    from cuga.config import settings
+
+    safe_mode = metadata.enabled()
+    if (turn or safe_mode) and metadata.unsafe_config(settings):
+        raise HTTPException(503, "Disable external prompt tracing before using delegated evidence")
+    if safe_mode:
+        try:
+            metadata.provider()
+        except (ValueError, ImportError) as exc:
+            raise HTTPException(503, "Check the metadata-only OTLP configuration") from exc
     tracing = nullcontext()
     if turn:
-        from langsmith import tracing_context
-        from cuga.config import settings
-
-        if settings.advanced_features.langfuse_tracing or settings.observability.openlit:
-            raise HTTPException(503, "Disable external prompt tracing before using delegated evidence")
         install_log_redaction()
+    if turn or safe_mode:
+        from langsmith import tracing_context
+
         tracing = tracing_context(enabled=False, parent=False)
     privacy = private_turn.set(bool(turn))
     binding = current_turn.set(turn)
@@ -174,7 +183,12 @@ async def retry_headers(status, body, url, payload):
     token = await exchange(turn.handle, profile)
     if not turn.active or not await delegated_sessions.load("session", turn.handle):
         raise DelegationError(401, "The evidence session has ended.")
-    return {delegation.HEADER: delegation.seal({"binding": binding, "token": token})}
+    from cuga.backend.observability.metadata import traceparent
+
+    credential = {"binding": binding, "token": token}
+    if parent := traceparent():
+        credential["traceparent"] = parent
+    return {delegation.HEADER: delegation.seal(credential)}
 
 
 async def prepare_registrations(tools, request):
