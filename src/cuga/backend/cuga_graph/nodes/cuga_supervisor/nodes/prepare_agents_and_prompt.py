@@ -229,7 +229,7 @@ def create_prepare_agents_and_prompt_node(adapter: Any) -> Callable:
 
             tool_name = tool_names[agent_name]
             tool_func = create_agent_delegation_func(
-                adapter, agent_name, agent_or_config, agent_card=agent_card
+                adapter, agent_name, agent_or_config, agent_card=agent_card, tool_name=tool_name
             )
             adapter._agent_tools_context[tool_name] = tool_func
 
