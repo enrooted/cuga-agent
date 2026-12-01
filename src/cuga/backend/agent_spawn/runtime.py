@@ -329,10 +329,10 @@ class SpawnAgentRuntime:
 
     async def execute_async(self, task: str, share_workspace: bool = False) -> str:
         """Fire-and-forget spawn; return future_id for get_agent_result."""
-        from cuga.backend.observability.trace_lineage import unknown
+        from cuga.backend.observability.trace_lineage import Cause, unknown
 
         # Detached work may finish after the parent has persisted its checkpoint.
-        unknown()
+        unknown(Cause.DETACHED)
         parent_thread_id = self._parent_thread_id()
         set_session_attribute(parent_thread_id)
 
