@@ -378,6 +378,7 @@ inference_disable_ssl = false  # Disable SSL verification for all inference conn
 llm_http_timeout = 61  # Seconds; OpenAI/Azure/OpenRouter only (see DEFAULT_LLM_HTTP_TIMEOUT in config.py). Env: CUGA_LLM_HTTP_TIMEOUT or LLM_HTTP_TIMEOUT
 
 [observability]
+trace_evidence_profile = "enrooted"  # Trusted delegation profile for evidence trace decisions.
 trace_content = false
 trace_user_text = false
 trace_evidence_free = false
