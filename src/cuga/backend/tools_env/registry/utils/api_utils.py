@@ -135,7 +135,7 @@ async def _post_registry_call(
         return 403, "Untrusted registry connection."
     # Generic tools retain the existing HTTP behavior when delegation is disabled.
     redirect_policy = {"allow_redirects": False} if turn or keycloak_exchange.delegation.enabled() else {}
-    from cuga.backend.observability import metadata
+    from cuga.backend.observability import metadata, trace_lineage
 
     headers = _CALL_HEADERS
     if (parent := metadata.traceparent()) and keycloak_exchange.trusted_registry_url(url):
@@ -157,11 +157,29 @@ async def _post_registry_call(
     except mcp_gateway.GatewayError as e:  # the IAM cannot be reached or answered badly
         return 502, str(e)
     if not extra:
+        trace_lineage.unknown()
         return status, text
     async with session.post(
         url, json=payload, headers={**headers, **extra}, timeout=timeout, **redirect_policy
     ) as response:
-        return response.status, await response.text()
+        body = await response.text()
+        if trace_lineage.current.get() is not None:
+            delegation = keycloak_exchange.delegation
+            try:
+                binding = delegation.unseal(extra[delegation.HEADER])["binding"]
+                if response.status == 200:
+                    trace_lineage.registry_release(
+                        binding["profile"],
+                        binding["destination"],
+                        binding["tool"],
+                        body,
+                        payload["function_name"],
+                    )
+                else:
+                    trace_lineage.unknown()
+            except (KeyError, TypeError, ValueError):
+                trace_lineage.unknown()
+        return response.status, body
 
 
 async def get_apps(agent_id: Optional[str] = None) -> List[AppDefinition]:
