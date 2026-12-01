@@ -51,11 +51,12 @@ Coverage includes server turns using the shared agent event stream, the CugaLite
 
 ## Governed model content
 
-The default configuration continues to send metadata only when tracing is enabled. On the issue #16 branch, a separate capability can send bounded text on the existing `cuga.model` span to the private Collector. Use a Collector and trace store whose readers may access the most sensitive material the deployment permits. Captured prompts and answers are copies. Set a retention period in the trace store. Revoking source access later does not remove copies already captured.
+The default configuration continues to send metadata only when tracing is enabled. A separate capability can send bounded text on the existing `cuga.model` span to the private Collector. Use a Collector and trace store whose readers may access the most sensitive material the deployment permits. Captured prompts and answers are copies. Set a retention period in the trace store. Revoking source access later does not remove copies already captured.
 
 | API process setting | Default | Effect |
 | --- | --- | --- |
 | `DYNACONF_OBSERVABILITY__TRACE_CONTENT` | `false` | Enable per-call decisions. Requires metadata tracing and the same dedicated Collector. |
+| `DYNACONF_OBSERVABILITY__TRACE_EVIDENCE_PROFILE` | `enrooted` | Name of the trusted MCP delegation profile. Configure it explicitly if the connector uses another name. |
 | `DYNACONF_OBSERVABILITY__TRACE_USER_TEXT` | `false` | Permit user text. When off, omit the whole chat call because instructions, tool arguments and answers can quote a user. |
 | `DYNACONF_OBSERVABILITY__TRACE_EVIDENCE_FREE` | `false` | Permit calls with a known history containing no released evidence. An unknown history always fails closed. |
 | `DYNACONF_OBSERVABILITY__TRACE_MESSAGE_LIMIT` | `12` | Maximum prompt messages per call, from 1 to 64. |
@@ -63,22 +64,41 @@ The default configuration continues to send metadata only when tracing is enable
 
 Approved model spans carry `enrooted.content.prompt` (JSON role and text records), `enrooted.content.completion` and `enrooted.content.truncated`. Textual tool results and normalized tool names and arguments use the same gate. Credential fields, authorization headers and recognized token and handle formats are redacted before truncation. Rich media and provider-specific metadata are excluded. Content is submitted once. Only sanitized metadata can enter the normal retry queue. A denied model span has a single `enrooted.content.omitted` reason: `destination_not_approved`, `security_changed`, `approval_expired`, or `approval_failed`. A trace service failure leaves the chat response available.
 
-### Context prerequisite and receiver contract
+### Trusted connector and receiver contract
 
-The CUGA client expects a non-tool decide-and-fence endpoint on the **same verified HTTPS origin** as the configured MCP resource. The operator sets its absolute path as `trace_fence_path` on the existing delegation profile. Configure it only after the Context service implements that contract and its security administrator has bound the telemetry destination to the same Collector and store. There is no default path. The endpoint must perform both current authorization and the release fence immediately before returning success.
+The CUGA client expects a non-tool decide-and-fence endpoint on the **same verified HTTPS origin** as the configured MCP resource. The operator sets its absolute path as `trace_fence_path` on the existing delegation profile. Set it to the path exposed by that MCP server and bind its telemetry destination to the same Collector and store. The qualified Context endpoint is `/trace-content/decision`. There is no default path. The endpoint must perform both current authorization and the release fence immediately before returning success.
 
-CUGA uses a fresh user exchange for the MCP audience. The JSON POST contains only `{"evidence_ids":[...]}`. A successful HTTP 200 decision is `{"allowed":true,"expires_at":<Unix epoch seconds>}`; a refusal is `{"allowed":false,"reason":"..."}`. The client refuses expired or malformed approvals, redirects, errors, changed profiles, or missing configuration. It does not send source labels, questions, answers or a destination selected by the model. This is the consumer contract on this branch. Compatibility and the isolated internal/confidential demo are pending [enrooted/context#34](https://github.com/enrooted/context/issues/34).
+CUGA uses a fresh user exchange for the MCP audience. The JSON POST contains only `{"evidence_ids":[...]}`. A successful HTTP 200 decision is `{"allowed":true,"expires_at":<Unix epoch seconds>}`; a refusal is `{"allowed":false,"reason":"..."}`. The client refuses expired or malformed approvals, redirects, errors, changed profiles, or missing configuration. It does not send source labels, questions, answers or a destination selected by the model. The MCP server resolves the handles for the caller and sends chunk IDs to its backend. The decision request carries a locally generated W3C `traceparent` whose parent is the specific model call being exported. The trace header has no role in authorization. See [enrooted/context#34](https://github.com/enrooted/context/issues/34).
 
 The API accumulates released handles from authenticated evidence tool results, including uncited context passages. It retains encrypted handle lists for up to 24 hours keyed to the exact scoped checkpoint revision. Fresh isolated children inherit the parent's releases. If a tool or child loads untracked data, the API omits content for the affected context. Examples include durable child checkpoints, shared workspaces, generic tool results, and chat turns with enabled memory or attachments. A missing receipt on a follow-up or resumed turn also omits content. This conservative coverage can produce fewer content spans than model calls.
 
-Run `uv run pytest -q tests/unit/test_governed_trace_content.py tests/unit/test_metadata_tracing.py` for the CUGA wire tests. A disposable Podman Collector received the evidence-free test question and completion over real OTLP/HTTP. The authenticated decision and quarantine checks used a simulated Context endpoint. The metadata-only qualification below applies to #14. Issue #16 still requires an isolated deployment with a compatible Context service, a positive internal-evidence trace and a refused higher-classification trace before publishing the candidate image.
+Only releases from that named profile and its authenticated resource fingerprint can contribute evidence. CUGA checks the registry-bound original tool name and the returned passage collections. It counts every hit and context passage from generic and bound searches, including uncited passages. Reading and expansion are subject to the same decision. Discovery through `find_knowledge_bases` or `list_knowledge_bases` makes the rest of the turn ineligible: catalog descriptions can reach the model, and the decision endpoint cannot authorize those descriptions using evidence handles.
 
-### Repeat the content qualification when the Context endpoint is available
+Set `CUGA_TRACE_LINEAGE_DEBUG=1` on the API to diagnose a missing provenance chain. Match the fixed reason and generated model span ID in the API log to the model span in the trace viewer. No tool arguments, names, document IDs, handles, questions or answers are included. An evidence-free first call can instead have the ordinary `destination_not_approved` omission when evidence-free capture is disabled.
 
-1. Prepare the separate pod and four unused ports described below. Use synthetic sources. In the **copied** `stack.yaml`, set the API's metadata and content switches, permit user text, and keep evidence-free capture off for the evidence tests. Add the supported `trace_fence_path` to the matching `delegation_profiles` entry used by both CUGA services. Disable memory for the test user.
-2. Run the copied launcher with `--tracing --trace-content`, the candidate CUGA image, and the compatible Context and MCP images. The Context launcher's content flag controls downstream search capture. CUGA reads its own settings from step 1.
-3. In a fresh signed-in conversation, call an evidence tool directly on an internal-only source. Check the subsequent model span for a synthetic passage marker and completion. Repeat in a new conversation with a confidential source the user can read but the telemetry destination cannot receive. The model span should carry an omission reason, and the confidential marker should be absent from every exported field.
-4. Ask a follow-up that uses the confidential passage without searching again. Check the same refusal. Record the image digests, trace IDs, captured attribute names and fixed refusal reasons for the tracing guide, then clean up only the copied deployment.
+### Governed content qualification
+
+The amd64 API image at `quay.io/enrooted/cuga-api@sha256:99d4a68881a27daaef8230e70fb21ef173d1b759a4df099950c822fc245aca4b` ran with Enrooted Context and MCP revision `8f5b9b9` on a disposable Podman stack. The candidate contains the committed CUGA runtime at `bfbaeee9` over the published #14 Hummingbird runtime and passed its offline asset check. The same digest was promoted to `:demo`.
+
+| Signed-in scenario | Model spans | Evidence decisions | Stored result |
+| --- | ---: | ---: | --- |
+| Alice, internal handbook | 2 | 1 allowed | The post-search prompt and completion both contained the seven-day probation rule. |
+| Alice, same document relabeled confidential | 2 | 1 refused | Alice received the same cited fact. Neither model span contained text. |
+| Alice, follow-up in the confidential thread | 1 | 1 refused | Alice repeated the fact. No MCP tool ran again, and the span contained no text. |
+| Assistant, discovery then search | 3 | 0 | Two post-discovery calls reported `catalog_metadata`. |
+| Bob, handbook access refused | 2 | 0 | The failed tool produced no trusted release. Bob received no notice-period fact. |
+| Deep Research, internal handbook | 9 | 0 | Eight calls followed untracked workflow tools. The first omission followed a workspace write. |
+
+The allowed and refused decisions had the corresponding model span as their immediate parent. No sealed handles appeared in any of the six turns' span attributes. The Context checker passed its agent-turn, search and discovery requirements.
+
+The historical patched run reported 28 `approval_failed` calls. Its retained Deep Research trace accounts for 26: 13 supervisor calls and 13 child calls. A successful `write_file` preceded the first omission. The retained handbook controls also show individual omissions immediately after failed bound searches. The old spans recorded neither the first cause nor a run ID for the reported aggregate, so the exact membership of the two remaining calls across repeated controls cannot be established. The new isolated run reproduced both kinds of omission. The Assistant's catalog flow is a separate, directly verified reason to omit content.
+
+### Repeat the qualification
+
+1. Use a disposable copy of the Context demo with its own Podman name, four free loopback ports, and fresh storage. Copy the tracked `demo/cuga`, `deploy`, and `ui/nginx.conf` from the Context checkout. Use the image digest above for `--image cuga-api=…`. Run the launcher with `--tracing --trace-content`; it enables the MCP decision route, configures the CUGA profile and disables Evolve. Enable the diagnostic flag in the copy's API settings.
+2. Use a synthetic document and an authorized reader with a reviewed confidential clearance. In the isolated policy allow the required retrieval and inference destinations to process both levels. Approve only `internal` for `telemetry`. Seed the handbook, then use an authorized security administrator to set its **document descriptor** to `organization/internal` through the Security API with the current descriptor revision. Verify the saved label.
+3. Ask the Handbook agent for the probation notice period in a new conversation. Check the stored post-search model prompt and completion for the answer and check the allowed child decision. Raise the same document to `organization/confidential`, read the descriptor back, and ask the same question in a new conversation. Check both the user's answer and the decision's `destination_not_approved` reason. Repeat on the same thread using the earlier answer.
+4. Exercise Assistant discovery, an unauthorized user's search and Deep Research separately. Check each trace for handles, inspect omission diagnostics by span ID, then run `demo.py traces --require agent-turn,search,discovery` on the isolated launcher. Clean up that launcher and its volumes.
 
 ## Verify and troubleshoot
 
@@ -103,7 +123,7 @@ From this fork, build the local API candidate and prepare the copy.
 podman build -f deployment/enrooted/Containerfile.api -t localhost/cuga-api:trace-check .
 context_repo="$HOME/enrooted-context"
 trace_demo=$(mktemp -d)
-git -C "$context_repo" ls-files -z -- demo/cuga deploy |
+git -C "$context_repo" ls-files -z -- demo/cuga deploy ui/nginx.conf |
   rsync -a --from0 --files-from=- "$context_repo/" "$trace_demo/"
 python3 - "$trace_demo/demo/cuga" <<'PY'
 from pathlib import Path

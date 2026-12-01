@@ -131,7 +131,7 @@ class Decision:
     expires: float = 0
 
 
-async def fence(profile_name, authority, evidence_ids):
+async def fence(profile_name, authority, evidence_ids, traceparent):
     """Call the operator-configured decide-and-fence endpoint as the current MCP user."""
     import ssl
     from urllib.parse import urlsplit
@@ -140,6 +140,10 @@ async def fence(profile_name, authority, evidence_ids):
     from cuga.backend.server.auth import delegated_sessions, keycloak_exchange
     from cuga.backend.tools_env.registry import delegation
 
+    from cuga.config import settings
+
+    if profile_name != settings.observability.trace_evidence_profile:
+        return Decision()
     turn = keycloak_exchange.current_turn.get()
     if not turn or not turn.active:
         return Decision()
@@ -163,7 +167,7 @@ async def fence(profile_name, authority, evidence_ids):
         async with client.stream(
             "POST",
             url,
-            headers={"Authorization": "Bearer " + token},
+            headers={"Authorization": "Bearer " + token, "traceparent": traceparent},
             json={"evidence_ids": list(evidence_ids)},
         ) as response:
             if response.status_code != 200:
@@ -204,12 +208,14 @@ async def transfer(span, messages, result, destination, send):
     from opentelemetry.exporter.otlp.proto.common.trace_encoder import encode_spans
     from opentelemetry.sdk.trace import ReadableSpan
 
-    from cuga.backend.observability.trace_lineage import current
+    from cuga.backend.observability.trace_lineage import Cause, current, diagnose
     from cuga.config import settings
 
     lineage = current.get()
     config = settings.observability
     if not destination or lineage is None or not lineage.known or lineage.pending:
+        if lineage is not None:
+            diagnose(lineage.cause if not lineage.known else Cause.PENDING, span)
         return "approval_failed"
     # The assistant and system may quote a user even if human-role records are removed.
     if config.trace_user_text is not True:
@@ -235,7 +241,8 @@ async def transfer(span, messages, result, destination, send):
         # The HTTP transport is connected and about to consume the body. The decision
         # therefore cannot expire in a DNS lookup, TLS handshake or connection pool.
         if evidence:
-            decision = await fence(lineage.profile, lineage.authority, tuple(sorted(evidence)))
+            parent = f"00-{span.context.trace_id:032x}-{span.context.span_id:016x}-01"
+            decision = await fence(lineage.profile, lineage.authority, tuple(sorted(evidence)), parent)
             if decision.allowed is not True:
                 return decision.reason if decision.reason in OMISSIONS else "approval_failed"
             if not math.isfinite(decision.expires) or decision.expires <= time.time():
