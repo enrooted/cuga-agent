@@ -2379,6 +2379,26 @@ async def event_stream(
 
     _upload_ctx = format_upload_context(thread_id) if thread_id else None
 
+    from cuga.backend.observability import trace_lineage
+
+    # Only the leased chat route has inspected this exact scoped checkpoint.
+    if (
+        trace_lineage.current.get() is not None
+        and preloaded_snapshot is not None
+        and api_mode
+        and entry == "web"
+        and claim_owner
+        and not reset_stop_event
+        and not (_knowledge_ctx or _upload_ctx or user_attachments)
+    ):
+        from cuga.backend.evolve.preferences import get_preferences
+
+        try:
+            if not (await get_preferences(user_id))["effective_enabled"]:
+                await trace_lineage.restore(checkpoint_thread_id, preloaded_snapshot)
+        except Exception:
+            trace_lineage.unknown()
+
     from cuga.backend.storage.checkpoint.children import ChildCheckpointRecorder
 
     handle = getattr(app_state, "checkpointer_handle", None)
@@ -2444,6 +2464,7 @@ async def event_stream(
                     yield StreamEvent(name="Stopped", data="Agent execution was stopped by user.").format()
                     return
                 if status == "done":
+                    await trace_lineage.persist(checkpoint_thread_id, run_agent.graph, memory_turn_id)
                     return
 
                 if isinstance(event, AgentLoopAnswer):
@@ -2453,6 +2474,7 @@ async def event_stream(
                             latest_state_values = await _load_state_values()
                             if latest_state_values:
                                 local_state = AgentState(**latest_state_values)
+                        await trace_lineage.persist(checkpoint_thread_id, run_agent.graph, memory_turn_id)
                         return
                     if event.end:
                         try:
@@ -2624,6 +2646,7 @@ async def event_stream(
                         except Exception as e:
                             logger.warning(f"Failed to move trace logs: {e}")
 
+                        await trace_lineage.persist(checkpoint_thread_id, run_agent.graph, memory_turn_id)
                         # Add small delay to ensure data is flushed to client
                         await asyncio.sleep(0.1)
                         logger.info(f"Stream finished for thread_id: {thread_id}")
