@@ -4,7 +4,7 @@ import asyncio
 import json
 import time
 from types import SimpleNamespace
-from unittest.mock import AsyncMock
+from unittest.mock import ANY, AsyncMock
 
 import pytest
 from opentelemetry.exporter.otlp.proto.common.trace_encoder import encode_spans
@@ -13,6 +13,7 @@ from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanE
 
 from cuga.backend.observability import metadata, trace_content, trace_lineage
 from cuga.config import settings
+from cuga.backend.tools_env.registry import delegation
 
 pytestmark = pytest.mark.unit
 QUESTION = "question-canary"
@@ -23,8 +24,23 @@ REAL_SEND = metadata._send_content
 APPROVED = trace_content.Decision(True, expires=4102444800)
 
 
+PROFILE = delegation.Profile(
+    resource_url="https://mcp.example.com/mcp",
+    audience="mcp",
+    scopes=["read"],
+    trace_fence_path="/security/telemetry",
+)
+AUTHORITY = delegation.fingerprint(PROFILE.model_dump())
+
+
+def passage(handle):
+    return {"evidence_id": handle, "text": "source text", "source": {"document_version_id": "version"}}
+
+
 @pytest.fixture
 def capture(monkeypatch):
+    monkeypatch.setattr(settings.observability, "trace_evidence_profile", "private")
+    monkeypatch.setattr(delegation, "profiles", lambda: {"private": PROFILE})
     metadata_only = InMemorySpanExporter()
     sdk = metadata.build_provider(metadata_only, "http://127.0.0.1:4318/v1/traces")
     outgoing = []
@@ -45,7 +61,7 @@ def capture(monkeypatch):
     sdk.shutdown()
 
 
-async def turn(handle, approved_turn=True, authority="authority"):
+async def turn(handle, approved_turn=True, authority=AUTHORITY):
     async def run():
         lineage = trace_lineage.current.get()
         if lineage:
@@ -56,7 +72,7 @@ async def turn(handle, approved_turn=True, authority="authority"):
                         "private",
                         authority,
                         "search_evidence",
-                        json.dumps({"hits": [{"evidence_id": handle}], "context": None}),
+                        json.dumps({"status": "ok", "hits": [passage(handle)], "context": None}),
                         "registered_search",
                     )
         msgs = [
@@ -88,7 +104,7 @@ async def test_denial_is_metadata_only(capture, monkeypatch, reason):
     )
     monkeypatch.setattr(trace_content, "fence", check)
     await turn(SECRET)
-    check.assert_awaited_once_with("private", "authority", (SECRET,))
+    check.assert_awaited_once_with("private", AUTHORITY, (SECRET,), ANY)
     wire = encode_spans(batch.get_finished_spans()).SerializeToString()
     assert not sent and reason.encode() in wire
     assert all(value.encode() not in wire for value in (QUESTION, PASSAGE, SECRET, ANSWER))
@@ -100,7 +116,7 @@ async def test_approval_is_isolated_and_not_cached(capture, monkeypatch):
     denied = "ev1.key.another-user"
     checks = []
 
-    async def fence(profile, authority, ids):
+    async def fence(profile, authority, ids, traceparent):
         checks.append(ids)
         await asyncio.sleep(0)
         return APPROVED if ids == (SECRET,) else trace_content.Decision(reason="security_changed")
@@ -241,7 +257,7 @@ async def test_actual_http_fence_and_otlp_body(capture, monkeypatch):
             assert str(request.url) == "https://mcp.example.com/security/telemetry"
             assert request.headers["authorization"] == "Bearer delegated-credential"
             assert json.loads(request.content) == {"evidence_ids": [SECRET]}
-            calls.append(True)
+            calls.append(request.headers["traceparent"])
             return httpx.Response(
                 200,
                 json={"allowed": False, "reason": "security_changed"}
@@ -263,6 +279,8 @@ async def test_actual_http_fence_and_otlp_body(capture, monkeypatch):
     monkeypatch.setattr(metadata, "_send_content", REAL_SEND)
     await turn(SECRET, authority=signature)
     await turn(SECRET, authority=signature)
+    first_model = ExportTraceServiceRequest.FromString(received[0]).resource_spans[0].scope_spans[0].spans[0]
+    assert calls[0] == f"00-{first_model.trace_id.hex()}-{first_model.span_id.hex()}-01"
     assert len(calls) == 2 and ANSWER.encode() in received[0] and received[1] == b""
     assert b"delegated-credential" not in received[0] and SECRET.encode() not in received[0]
     assert b"security_changed" in encode_spans(batch.get_finished_spans()).SerializeToString()
@@ -290,7 +308,7 @@ async def test_resumed_confidential_evidence_omits_uncited_text(capture, monkeyp
 
     assert [x async for x in metadata.stream(resumed())] == ["ok"]
     assert metadata.provider().force_flush()
-    fence.assert_awaited_once_with("private", "signature", (SECRET,))
+    fence.assert_awaited_once_with("private", "signature", (SECRET,), ANY)
     wire = encode_spans(batch.get_finished_spans()).SerializeToString()
     assert not sent and b"destination_not_approved" in wire and PASSAGE.encode() not in wire
 
@@ -315,3 +333,63 @@ def test_profile_fence_stays_on_configured_origin(value):
             scopes=["read"],
             trace_fence_path=value,
         )
+
+
+@pytest.mark.parametrize(
+    "tool",
+    ["search_evidence", "search_employee_handbook", "expand_evidence", "read_document", "read_evidence"],
+)
+def test_account_authenticated_releases_and_inherit_all_passages(capture, tool):
+    other = "ev1.key.uncited"
+    if tool.startswith("search_"):
+        body = {"status": "ok", "hits": [passage(SECRET)], "context": [passage(other)]}
+    elif tool == "read_evidence":
+        body = {"items": [{"status": "ok", "passage": passage(handle)} for handle in (SECRET, other)]}
+    else:
+        body = {"passages": [passage(SECRET), passage(other)]}
+    lineage = trace_lineage.Lineage(known=True)
+    token = trace_lineage.current.set(lineage)
+    try:
+        with trace_lineage.tool_call("registered"), trace_lineage.child_context(True, "registered"):
+            trace_lineage.registry_release("private", AUTHORITY, tool, json.dumps(body), "registered")
+        assert lineage.known and lineage.evidence == {SECRET, other}
+    finally:
+        trace_lineage.current.reset(token)
+
+
+@pytest.mark.parametrize(
+    "profile,authority,tool,body,reason",
+    [
+        ("foreign", AUTHORITY, "search_employee_handbook", {}, "untrusted_authority"),
+        ("private", "foreign", "search_employee_handbook", {}, "untrusted_authority"),
+        ("private", AUTHORITY, "find_knowledge_bases", {}, "catalog_metadata"),
+        ("private", AUTHORITY, "list_knowledge_bases", {}, "catalog_metadata"),
+        ("private", AUTHORITY, "search_employee_handbook", {"hits": []}, "invalid_release"),
+        (
+            "private",
+            AUTHORITY,
+            "search_employee_handbook",
+            {"status": "ok", "hits": [passage(SECRET)], "context": [{"evidence_id": SECRET}]},
+            "invalid_release",
+        ),
+        (
+            "private",
+            AUTHORITY,
+            "search_employee_handbook",
+            {"status": "empty", "hits": [], "context": None},
+            "empty_release",
+        ),
+        ("private", AUTHORITY, "search_" + "a" * 57, {}, "untracked_tool"),
+    ],
+)
+def test_untrusted_or_unaccounted_tool_forbids_entire_call(capture, profile, authority, tool, body, reason):
+    lineage = trace_lineage.Lineage(known=True)
+    token = trace_lineage.current.set(lineage)
+    try:
+        if reason == "untrusted_authority":
+            body = {"status": "ok", "hits": [passage(SECRET)], "context": None}
+        with trace_lineage.tool_call("registered"):
+            trace_lineage.registry_release(profile, authority, tool, json.dumps(body), "registered")
+        assert not lineage.known and lineage.cause.value == reason
+    finally:
+        trace_lineage.current.reset(token)
