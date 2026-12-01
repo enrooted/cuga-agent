@@ -2396,8 +2396,10 @@ async def event_stream(
         try:
             if not (await get_preferences(user_id))["effective_enabled"]:
                 await trace_lineage.restore(checkpoint_thread_id, preloaded_snapshot)
+            else:
+                trace_lineage.unknown(trace_lineage.Cause.MEMORY)
         except Exception:
-            trace_lineage.unknown()
+            trace_lineage.unknown(trace_lineage.Cause.MEMORY)
 
     from cuga.backend.storage.checkpoint.children import ChildCheckpointRecorder
 
