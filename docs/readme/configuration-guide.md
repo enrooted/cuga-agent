@@ -1441,3 +1441,8 @@ For information on how to evaluate, see the [CUGA Evaluation Documentation](../.
 ## Metadata-only agent tracing
 
 Set `DYNACONF_OBSERVABILITY__METADATA_ONLY=true` to send agent turn metadata to a private OTLP/HTTP Collector. Set `CUGA_METADATA_OTLP_ENDPOINT` to the full traces endpoint. The API and registry must use compatible tracing settings. [Configuration, privacy limits and troubleshooting](../../deployment/enrooted/metadata-tracing.md)
+
+
+### Governed model content
+
+The Enrooted fork adds independent opt-ins under `[observability]`. Enable `trace_content` alongside `metadata_only`. Chat text requires `trace_user_text`. Calls without released evidence also require `trace_evidence_free`. All three content settings default to false. The default `trace_message_limit` is 12 and `trace_byte_limit` is 8192 UTF-8 bytes per call. Enabling these switches does not grant permission to copy evidence. The caller's MCP delegation profile must point to a compatible Context release fence. [Collector configuration, receiver contract and current limitations](../../deployment/enrooted/metadata-tracing.md#governed-model-content)
