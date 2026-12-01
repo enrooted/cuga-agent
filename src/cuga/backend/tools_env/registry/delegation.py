@@ -35,6 +35,17 @@ class Profile(BaseModel):
     scopes: tuple[str, ...] = Field(min_length=1)
     ca_bundle: str | None = None
     tenant_claim: str | None = None
+    trace_fence_path: str | None = Field(default=None, exclude_if=lambda value: value is None)
+
+    @field_validator("trace_fence_path")
+    @classmethod
+    def same_origin_path(cls, value):
+        if value is not None:
+            import re
+
+            if not re.fullmatch(r"/[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*", value):
+                raise ValueError("Expected an absolute path on the MCP resource origin")
+        return value
 
     @field_validator("resource_url")
     @classmethod
@@ -176,6 +187,8 @@ async def dispatch(manager, config, request, agent_id, envelope):
         "registration": fingerprint([agent_id, config.model_dump(), tool]),
         "request": fingerprint(request.model_dump()),
     }
+    if profile.trace_fence_path:
+        binding["tool"] = tool
     if not envelope:
         return JSONResponse({"error": CHALLENGE, "binding": seal(binding)}, status_code=401)
     try:

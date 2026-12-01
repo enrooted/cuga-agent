@@ -118,6 +118,7 @@ def create_agent_delegation_func(
     agent_or_config: Any,
     agent_card: Any = None,
     permission_handler: Any = None,
+    tool_name: str | None = None,
 ) -> Callable:
     from cuga.backend.cuga_graph.nodes.cuga_supervisor.a2a_protocol import (
         A2AProtocol,
@@ -145,8 +146,8 @@ def create_agent_delegation_func(
             )
             # Record durable child IDs in the parent's service_scope so cleanup can find
             # them even after the child is removed from the roster.
+            scope = resolve_memory_scope(agent_or_config, adapter=adapter, agent_name=agent_name)
             if exec_ctx is not None and exec_ctx.state is not None:
-                scope = resolve_memory_scope(agent_or_config, adapter=adapter, agent_name=agent_name)
                 if scope != MEMORY_SCOPE_CALL:
                     if exec_ctx.child_checkpoint_recorder is not None:
                         await exec_ctx.child_checkpoint_recorder(child_thread_id)
@@ -155,8 +156,13 @@ def create_agent_delegation_func(
             # pause notice as the answer and the child stays parked in its own saver (#774).
             async with child_checkpoint_lock(agent_or_config, child_thread_id):
                 from cuga.backend.observability.metadata import operation
+                from cuga.backend.observability.trace_lineage import child_context
 
-                with operation("cuga.delegate"), operation("cuga.subagent"):
+                with (
+                    operation("cuga.delegate"),
+                    operation("cuga.subagent"),
+                    child_context(fresh=scope == MEMORY_SCOPE_CALL, tool_name=tool_name),
+                ):
                     result = await agent_or_config.invoke(
                         task,
                         thread_id=child_thread_id,

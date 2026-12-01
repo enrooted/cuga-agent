@@ -1,7 +1,7 @@
 """Private OTLP tracing for chat. Only CUGA-created IDs cross the registry boundary."""
 
 import asyncio
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from contextvars import ContextVar
 from dataclasses import dataclass
 import hashlib
@@ -13,6 +13,9 @@ import secrets
 import sys
 from threading import Lock
 from urllib.parse import urlsplit
+
+
+from . import trace_content, trace_lineage
 
 
 _SCOPE = "cuga.metadata"
@@ -89,6 +92,12 @@ def unsafe_config(settings):
 def check_startup():
     from cuga.config import settings
 
+    if trace_content.enabled():
+        if not enabled():
+            raise ValueError("Governed trace content requires private metadata tracing")
+        trace_content.Limits(
+            settings.observability.trace_message_limit, settings.observability.trace_byte_limit
+        )
     if enabled():
         if unsafe_config(settings):
             raise ValueError("Metadata-only tracing requires an uninstrumented process")
@@ -134,7 +143,7 @@ def _clean_context(context):
         return SpanContext(context.trace_id, context.span_id, False, TraceFlags(TraceFlags.SAMPLED))
 
 
-def _clean(span):
+def _clean(span, omission=None):
     """Reconstruct the wire record. SDK resources, scope, events, links and free text are untrusted."""
     from opentelemetry.sdk.resources import Resource
     from opentelemetry.sdk.trace import ReadableSpan
@@ -160,6 +169,8 @@ def _clean(span):
             and 0 <= value < 2**63
         ):
             attrs[key] = value
+    if span.name == "cuga.model" and omission in trace_content.OMISSIONS:
+        attrs["enrooted.content.omitted"] = omission
     return ReadableSpan(
         span.name,
         context=_clean_context(span.context),
@@ -172,7 +183,18 @@ def _clean(span):
     )
 
 
-def build_provider(exporter):
+@dataclass
+class ModelExport:
+    span_id: int
+    finished: object = None
+    batch: object = None
+    destination: str | None = None
+
+
+_model_export: ContextVar[ModelExport | None] = ContextVar("cuga_model_export", default=None)
+
+
+def build_provider(exporter, destination=None):
     from opentelemetry.metrics import NoOpMeterProvider
     from opentelemetry.sdk.resources import Resource
     from opentelemetry.sdk.trace import SpanProcessor, TracerProvider
@@ -186,7 +208,17 @@ def build_provider(exporter):
     class MetadataProcessor(SpanProcessor):
         def on_end(self, span):
             safe = _clean(span)
-            if safe is not None:
+            pending = _model_export.get()
+            if (
+                safe is not None
+                and safe.name == "cuga.model"
+                and pending
+                and safe.context.span_id == pending.span_id
+            ):
+                pending.finished = safe
+                pending.batch = batch
+                pending.destination = destination
+            elif safe is not None:
                 batch.on_end(safe)
 
         def shutdown(self):
@@ -211,8 +243,10 @@ def provider():
 
                 from opentelemetry.metrics import NoOpMeterProvider
 
+                destination = endpoint()
                 _provider = build_provider(
-                    OTLPSpanExporter(endpoint=endpoint(), timeout=2, meter_provider=NoOpMeterProvider())
+                    OTLPSpanExporter(endpoint=destination, timeout=2, meter_provider=NoOpMeterProvider()),
+                    destination,
                 )
     return _provider
 
@@ -258,7 +292,8 @@ def operation(name, identity=None):
     try:
         if name == "cuga.tool" and isinstance(identity, str):
             span.set_attribute("cuga.tool.id", _digest("tool", identity))
-        yield span
+        with trace_lineage.tool_call(identity) if name == "cuga.tool" else nullcontext():
+            yield span
     except (asyncio.CancelledError, GeneratorExit):
         child.outcome = "cancelled"
         raise
@@ -279,24 +314,74 @@ def record_registry_status(status):
 
 
 async def invoke_model(bound, messages, config):
-    with operation("cuga.model") as span:
-        if span is not None:
-            model = getattr(getattr(bound, "bound", bound), "model_name", None)
-            if isinstance(model, str):
-                span.set_attribute("cuga.model.id", _digest("model", model))
-        result = await bound.ainvoke(messages, config=config)
-        if span is not None:
-            reported = getattr(result, "response_metadata", None)
-            model = reported.get("model_name") if isinstance(reported, dict) else None
-            if isinstance(model, str):
-                span.set_attribute("cuga.model.id", _digest("model", model))
-            usage = getattr(result, "usage_metadata", None)
-            if isinstance(usage, dict):
-                for key in ("input_tokens", "output_tokens"):
-                    count = usage.get(key)
-                    if type(count) is int and 0 <= count < 2**63:
-                        span.set_attribute("gen_ai.usage." + key, count)
+    slot = token = None
+    try:
+        with operation("cuga.model") as span:
+            if span is not None:
+                model = getattr(getattr(bound, "bound", bound), "model_name", None)
+                if isinstance(model, str):
+                    span.set_attribute("cuga.model.id", _digest("model", model))
+            if span is not None and trace_lineage.current.get() is not None:
+                slot = ModelExport(span.get_span_context().span_id)
+                token = _model_export.set(slot)
+            result = await bound.ainvoke(messages, config=config)
+            if span is not None:
+                reported = getattr(result, "response_metadata", None)
+                model = reported.get("model_name") if isinstance(reported, dict) else None
+                if isinstance(model, str):
+                    span.set_attribute("cuga.model.id", _digest("model", model))
+                usage = getattr(result, "usage_metadata", None)
+                if isinstance(usage, dict):
+                    for key in ("input_tokens", "output_tokens"):
+                        count = usage.get(key)
+                        if type(count) is int and 0 <= count < 2**63:
+                            span.set_attribute("gen_ai.usage." + key, count)
+
+        if slot and slot.finished is not None:
+            try:
+                async with asyncio.timeout(3):
+                    omission = await trace_content.transfer(
+                        slot.finished, messages, result, slot.destination, _send_content
+                    )
+            except Exception:
+                omission = "approval_failed"
+            if omission:
+                slot.batch.on_end(_clean(slot.finished, omission))
+            slot.finished = None
         return result
+    finally:
+        if token is not None:
+            _model_export.reset(token)
+        if slot and slot.finished is not None:
+            slot.batch.on_end(_clean(slot.finished, "approval_failed"))
+
+
+async def _send_content(destination, wire, authorize):
+    # The metadata batch exporter can retry. A sensitive body must be fenced at the
+    # socket write and must never be replayed, even after an ambiguous response.
+    import httpx
+
+    omission = None
+
+    async def body():
+        nonlocal omission
+        active = _active.get()
+        if not active or not active.root.is_recording():
+            omission = "approval_failed"
+        else:
+            omission = await authorize()
+        if omission is None and active.root.is_recording():
+            yield wire
+        elif omission is None:
+            omission = "approval_failed"
+
+    async with httpx.AsyncClient(trust_env=False, follow_redirects=False, timeout=2) as client:
+        async with client.stream(
+            "POST", destination, content=body(), headers={"Content-Type": "application/x-protobuf"}
+        ) as response:
+            if omission is None:
+                response.raise_for_status()
+    return omission
 
 
 def describe_turn(checkpoint_id, resumed):
@@ -311,16 +396,19 @@ async def stream(body):
 
     root = provider().get_tracer(_SCOPE).start_span("cuga.turn", context=Context())
     active = Active(root, root)
+    lineage = trace_lineage.Lineage() if trace_content.enabled() else None
     outcome = "ok"
     try:
         while True:
             # The consumer may resume the iterator in a different task on every chunk.
             token = _active.set(active)
+            lineage_token = trace_lineage.current.set(lineage)
             try:
                 chunk = await anext(body)
             except StopAsyncIteration:
                 break
             finally:
+                trace_lineage.current.reset(lineage_token)
                 _active.reset(token)
             if isinstance(chunk, str):
                 if chunk.startswith("event: Error\n"):
