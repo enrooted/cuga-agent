@@ -498,7 +498,7 @@ def thread_budget_exhausted(used: int) -> bool:
     return bool(max_per_thread) and used >= max_per_thread
 
 
-def counted_tool_call(awaitable_func: Callable[..., Any]) -> Callable[..., Any]:
+def counted_tool_call(awaitable_func: Callable[..., Any], tool_name: str | None = None) -> Callable[..., Any]:
     """Charge one budget unit per call of an already-awaitable tool function.
 
     ``call_api`` is only the choke point for registry-routed calls. Tools the
@@ -537,7 +537,10 @@ def counted_tool_call(awaitable_func: Callable[..., Any]) -> Callable[..., Any]:
             ToolCallTracker.enforce_call_budget()
             # Suppress only the body's own inner call_api, nothing deeper.
             _counting_tool_call_context.set(True)
-            return await awaitable_func(*args, **kwargs)
+            from cuga.backend.observability.metadata import operation
+
+            with operation("cuga.tool", tool_name or getattr(awaitable_func, "__name__", None)):
+                return await awaitable_func(*args, **kwargs)
         finally:
             _counting_tool_call_context.set(outer_nested)
 

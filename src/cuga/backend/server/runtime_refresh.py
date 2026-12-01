@@ -58,8 +58,13 @@ def runtime_stream(function):
 
     @wraps(function)
     async def wrapped(*args, **kwargs):
+        from cuga.backend.observability import metadata
+
         async with runtime_turn():
-            async with aclosing(function(*args, **kwargs)) as stream:
+            body = function(*args, **kwargs)
+            if metadata.enabled():
+                body = metadata.stream(body)
+            async with aclosing(body) as stream:
                 async for chunk in stream:
                     yield chunk
 

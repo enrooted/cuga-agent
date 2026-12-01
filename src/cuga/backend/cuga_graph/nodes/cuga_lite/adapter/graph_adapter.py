@@ -15,6 +15,7 @@ from langgraph.graph import END
 from langgraph.types import Command
 from loguru import logger
 
+from cuga.backend.observability.metadata import invoke_model
 from cuga.backend.activity_tracker.tracker import Step
 from cuga.backend.cuga_graph.nodes.cuga_agent_core.execution.todos import (
     format_current_plan_section,
@@ -356,7 +357,7 @@ class AgentGraphAdapter(CoreGraphAdapter):
     async def ainvoke_model(self, bound: Any, messages: list, invoke_config: dict) -> Any:
         try:
             clamp_watsonx_completion_for_messages(bound, messages)
-            return await bound.ainvoke(messages, config=invoke_config)
+            return await invoke_model(bound, messages, invoke_config)
         except Exception as exc:
             code = extract_code_from_tool_use_failed(exc)
             if code:
@@ -536,7 +537,7 @@ class AgentGraphAdapter(CoreGraphAdapter):
         """
         clamp_watsonx_completion_for_messages(bound, msgs)
         try:
-            return await bound.ainvoke(msgs, config=invoke_config), None
+            return await invoke_model(bound, msgs, invoke_config), None
         except Exception as exc:
             failed = parse_tool_use_failed_generation(exc)
             name = str(failed.get("name") or "") if isinstance(failed, dict) else ""
@@ -577,7 +578,7 @@ class AgentGraphAdapter(CoreGraphAdapter):
             if is_tool_choice_none_tool_use_failed(exc) or is_ollama_tool_call_parse_error(exc):
                 logger.warning("[fc] retrying once after a retryable provider tool-call error: {}", exc)
                 try:
-                    return await bound.ainvoke(msgs, config=invoke_config), None
+                    return await invoke_model(bound, msgs, invoke_config), None
                 except Exception as again:
                     return None, str(again)
             raise

@@ -1230,13 +1230,21 @@ class MCPManager:
                 transport = self._call_transport(server_name)
                 client = FastMCPClient(transport)
 
-                async with client:
-                    call_options = {}
-                    if knowledge_run_token:
-                        from cuga.backend.knowledge.run_context import RUN_TOKEN_META
+                from contextlib import nullcontext
+                from cuga.backend.observability import metadata
 
-                        call_options["meta"] = {RUN_TOKEN_META: knowledge_run_token}
-                    result = await client.call_tool(original_tool_name, args, **call_options)
+                parent = metadata.registry_parent.get()
+                scope = metadata.mcp_call(parent) if metadata.enabled() else nullcontext({})
+                with scope as meta:
+                    async with client:
+                        call_options = {}
+                        if knowledge_run_token:
+                            from cuga.backend.knowledge.run_context import RUN_TOKEN_META
+
+                            meta[RUN_TOKEN_META] = knowledge_run_token
+                        if meta:
+                            call_options["meta"] = meta
+                        result = await client.call_tool(original_tool_name, args, **call_options)
                     ##TODO add result.structured output if exists and retutn instead of text key  return [TextContent(text=result_text, type='text')]
                     structured_content = (
                         result.structured_content if hasattr(result, 'structured_content') else None

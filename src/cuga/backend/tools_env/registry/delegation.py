@@ -185,10 +185,20 @@ async def dispatch(manager, config, request, agent_id, envelope):
         connection = transport(profile, credential["token"])
     except (KeyError, ValueError):
         return JSONResponse({"error": "Invalid evidence call binding"}, status_code=403)
+    from contextlib import nullcontext
+    from cuga.backend.observability import metadata
+    from cuga.config import settings
+
+    parent = credential.get("traceparent")
+    if metadata.unsafe_config(settings):
+        return JSONResponse({"error": "Conflicting registry tracing configuration"}, status_code=503)
     status = 502
     try:
-        async with asyncio.timeout(30), Client(connection) as client:
-            result = await client.call_tool(tool, request.args, raise_on_error=False)
+        scope = metadata.mcp_call(parent) if parent or metadata.enabled() else nullcontext({})
+        with scope as meta:
+            async with asyncio.timeout(30), Client(connection) as client:
+                options = {"meta": meta} if meta else {}
+                result = await client.call_tool(tool, request.args, raise_on_error=False, **options)
         text = result.content[0].text if result.content else ""
         if result.is_error:
             # Expose only the server's stable error category, never upstream text or evidence.

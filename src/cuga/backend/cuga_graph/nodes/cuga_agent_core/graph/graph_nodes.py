@@ -20,6 +20,7 @@ from langchain_core.messages import AIMessage, BaseMessage, HumanMessage
 from langgraph.graph import END
 from langgraph.types import Command
 from loguru import logger
+from cuga.backend.observability.metadata import invoke_model
 from cuga.backend.cuga_graph.utils.harmony import strip_harmony_tokens
 
 EMPTY_RESPONSE_CORRECTION_KEY = "_empty_response_correction"
@@ -131,7 +132,7 @@ class CoreGraphAdapter(ABC):
         Lite overrides to handle ``tool_use_failed`` errors (proxy → native
         tool-call conversion) by extracting code from the exception payload.
         """
-        return await bound.ainvoke(messages, config=invoke_config)
+        return await invoke_model(bound, messages, invoke_config)
 
     async def execute_call_model_fc(
         self,

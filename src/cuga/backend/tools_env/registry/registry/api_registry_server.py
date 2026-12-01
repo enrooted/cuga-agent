@@ -185,6 +185,9 @@ async def _get_or_create_registry(
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     global mcp_manager, registry, database_mode, default_agent_id
+    from cuga.backend.observability.metadata import check_startup
+
+    check_startup()
     config_file = get_config_filename()
 
     # Check if using database mode
@@ -428,6 +431,16 @@ async def call_mcp_function(
             return JSONResponse(
                 status_code=401, content=mcp_gateway.user_token_required_body(gateway_instance)
             )
+        from cuga.backend.observability import metadata
+
+        parent = None
+        if (
+            http_request is not None
+            and metadata.enabled()
+            and (user_token or is_secure or getattr(config, "auth", None) or run_credentials)
+        ):
+            parent = http_request.headers.get(metadata.REGISTRY_TRACE_HEADER)
+        trace_reset = metadata.registry_parent.set(parent)
         token_reset = mcp_gateway.CALL_USER_TOKEN.set((gateway_instance, user_token) if user_token else None)
         try:
             result: TextContent = await reg.call_function(
@@ -438,6 +451,7 @@ async def call_mcp_function(
                 **run_credentials,
             )
         finally:
+            metadata.registry_parent.reset(trace_reset)
             mcp_gateway.CALL_USER_TOKEN.reset(token_reset)
 
         # Check if this is an /auth/token endpoint call and update stored token

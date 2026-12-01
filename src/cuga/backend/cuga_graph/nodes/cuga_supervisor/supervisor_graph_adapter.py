@@ -11,6 +11,7 @@ from typing import Any, Callable, Dict, List, Optional
 
 from langchain_core.messages import BaseMessage
 
+from cuga.backend.observability.metadata import invoke_model
 from cuga.backend.cuga_graph.nodes.cuga_agent_core.execution.todos import (
     format_task_todos_system_block,
 )
@@ -98,7 +99,7 @@ class SupervisorGraphAdapter(CoreGraphAdapter):
 
     async def ainvoke_model(self, bound: Any, messages: list, invoke_config: dict) -> Any:
         clamp_watsonx_completion_for_messages(bound, messages)
-        return await bound.ainvoke(messages, config=invoke_config)
+        return await invoke_model(bound, messages, invoke_config)
 
     def record_delegation(
         self,

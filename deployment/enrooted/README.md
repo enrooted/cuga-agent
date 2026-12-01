@@ -137,3 +137,8 @@ per-conversation limits still apply. A researcher's own turn limit applies when 
 with it directly. During a delegation the supervisor's turn limit governs the tree.
 `advanced_features.max_tool_calls_per_run` is also accepted, with `feature_flags`
 taking precedence. [Regression tests](../../tests/unit/test_stored_agent_research_settings.py)
+
+
+## Trace delegated evidence calls
+
+Enable metadata-only tracing on the API and registry to follow a signed-in chat turn through the model, tools and Enrooted Context MCP. The default is off. [Collector setup and qualification](metadata-tracing.md)

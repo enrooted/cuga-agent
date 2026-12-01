@@ -410,3 +410,19 @@ async def test_refresh_failure_invalidates_only_a_rejected_grant(
             assert saved["refresh_token"] == "first" and "refreshing_until" not in saved
     finally:
         await store.close()
+
+
+@pytest.mark.unit
+async def test_separate_registry_refuses_content_tracing(configured, monkeypatch):
+    from cuga.backend.tools_env.registry.registry.api_registry_server import FunctionCallRequest
+
+    config = _create_service_config("handbook", configured, True)
+    manager = SimpleNamespace(original_tool_name_by_sanitized={"handbook_read_evidence": "read_evidence"})
+    request = FunctionCallRequest(app_name="handbook", function_name="handbook_read_evidence", args={})
+    challenge = await delegation.dispatch(manager, config, request, "agent", None)
+    envelope = delegation.seal(
+        {"binding": delegation.unseal(json.loads(challenge.body)["binding"]), "token": "issued"}
+    )
+    monkeypatch.setenv("LANGSMITH_TRACING", "true")
+    refused = await delegation.dispatch(manager, config, request, "agent", envelope)
+    assert refused.status_code == 503
