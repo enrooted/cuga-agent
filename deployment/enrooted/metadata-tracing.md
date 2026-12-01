@@ -49,6 +49,37 @@ The exporter receives reconstructed records containing a fixed operation name, g
 
 Coverage includes server turns using the shared agent event stream, the CugaLite and supervisor model loops, counted tools, awaited local children and authenticated registry-routed FastMCP tool calls. The root ends with the stream. Detached work after its parent finishes, management-time tool discovery, arbitrary providers' internal HTTP retries, external agent runtimes and direct SDK calls outside a server turn have no guaranteed CUGA ancestry. Traces provide timing and execution relationships. Use the existing security audit trail for access decisions and a separate evaluation for answer quality. Optional content capture on another deployment remains subject to delegated evidence safeguards.
 
+## Governed model content
+
+The default configuration continues to send metadata only when tracing is enabled. On the issue #16 branch, a separate capability can send bounded text on the existing `cuga.model` span to the private Collector. Use a Collector and trace store whose readers may access the most sensitive material the deployment permits. Captured prompts and answers are copies. Set a retention period in the trace store. Revoking source access later does not remove copies already captured.
+
+| API process setting | Default | Effect |
+| --- | --- | --- |
+| `DYNACONF_OBSERVABILITY__TRACE_CONTENT` | `false` | Enable per-call decisions. Requires metadata tracing and the same dedicated Collector. |
+| `DYNACONF_OBSERVABILITY__TRACE_USER_TEXT` | `false` | Permit user text. When off, omit the whole chat call because instructions, tool arguments and answers can quote a user. |
+| `DYNACONF_OBSERVABILITY__TRACE_EVIDENCE_FREE` | `false` | Permit calls with a known history containing no released evidence. An unknown history always fails closed. |
+| `DYNACONF_OBSERVABILITY__TRACE_MESSAGE_LIMIT` | `12` | Maximum prompt messages per call, from 1 to 64. |
+| `DYNACONF_OBSERVABILITY__TRACE_BYTE_LIMIT` | `8192` | Combined UTF-8 budget for serialized prompt and completion fields, from 256 to 65536. |
+
+Approved model spans carry `enrooted.content.prompt` (JSON role and text records), `enrooted.content.completion` and `enrooted.content.truncated`. Textual tool results and normalized tool names and arguments use the same gate. Credential fields, authorization headers and recognized token and handle formats are redacted before truncation. Rich media and provider-specific metadata are excluded. Content is submitted once. Only sanitized metadata can enter the normal retry queue. A denied model span has a single `enrooted.content.omitted` reason: `destination_not_approved`, `security_changed`, `approval_expired`, or `approval_failed`. A trace service failure leaves the chat response available.
+
+### Context prerequisite and receiver contract
+
+The CUGA client expects a non-tool decide-and-fence endpoint on the **same verified HTTPS origin** as the configured MCP resource. The operator sets its absolute path as `trace_fence_path` on the existing delegation profile. Configure it only after the Context service implements that contract and its security administrator has bound the telemetry destination to the same Collector and store. There is no default path. The endpoint must perform both current authorization and the release fence immediately before returning success.
+
+CUGA uses a fresh user exchange for the MCP audience. The JSON POST contains only `{"evidence_ids":[...]}`. A successful HTTP 200 decision is `{"allowed":true,"expires_at":<Unix epoch seconds>}`; a refusal is `{"allowed":false,"reason":"..."}`. The client refuses expired or malformed approvals, redirects, errors, changed profiles, or missing configuration. It does not send source labels, questions, answers or a destination selected by the model. This is the consumer contract on this branch. Compatibility and the isolated internal/confidential demo are pending [enrooted/context#34](https://github.com/enrooted/context/issues/34).
+
+The API accumulates released handles from authenticated evidence tool results, including uncited context passages. It retains encrypted handle lists for up to 24 hours keyed to the exact scoped checkpoint revision. Fresh isolated children inherit the parent's releases. If a tool or child loads untracked data, the API omits content for the affected context. Examples include durable child checkpoints, shared workspaces, generic tool results, and chat turns with enabled memory or attachments. A missing receipt on a follow-up or resumed turn also omits content. This conservative coverage can produce fewer content spans than model calls.
+
+Run `uv run pytest -q tests/unit/test_governed_trace_content.py tests/unit/test_metadata_tracing.py` for the CUGA wire tests. A disposable Podman Collector received the evidence-free test question and completion over real OTLP/HTTP. The authenticated decision and quarantine checks used a simulated Context endpoint. The metadata-only qualification below applies to #14. Issue #16 still requires an isolated deployment with a compatible Context service, a positive internal-evidence trace and a refused higher-classification trace before publishing the candidate image.
+
+### Repeat the content qualification when the Context endpoint is available
+
+1. Prepare the separate pod and four unused ports described below. Use synthetic sources. In the **copied** `stack.yaml`, set the API's metadata and content switches, permit user text, and keep evidence-free capture off for the evidence tests. Add the supported `trace_fence_path` to the matching `delegation_profiles` entry used by both CUGA services. Disable memory for the test user.
+2. Run the copied launcher with `--tracing --trace-content`, the candidate CUGA image, and the compatible Context and MCP images. The Context launcher's content flag controls downstream search capture. CUGA reads its own settings from step 1.
+3. In a fresh signed-in conversation, call an evidence tool directly on an internal-only source. Check the subsequent model span for a synthetic passage marker and completion. Repeat in a new conversation with a confidential source the user can read but the telemetry destination cannot receive. The model span should carry an omission reason, and the confidential marker should be absent from every exported field.
+4. Ask a follow-up that uses the confidential passage without searching again. Check the same refusal. Record the image digests, trace IDs, captured attribute names and fixed refusal reasons for the tracing guide, then clean up only the copied deployment.
+
 ## Verify and troubleshoot
 
 Run these from the fork root. The manual check starts a separate Collector on a random loopback port, receives a trace, stops the Collector, and completes another turn during the outage. It removes its container afterwards.
@@ -119,4 +150,4 @@ On 2026-12-01 an isolated Linux amd64 Podman demo ran the Hummingbird API built 
 
 The Assistant's discovery and evidence search shared one root. The Deep Research supervisor's delegated handbook search and evidence read both followed the chain `cuga.turn → cuga.tool → cuga.delegate → cuga.subagent → cuga.tool → MCP server`. Each MCP request had the corresponding tool span as its immediate parent. A marker inserted into the discovery prompt was absent from the stored turn traces. The Enrooted Context checker passed its agent-turn, search and discovery requirements, including the downstream retrieval stages.
 
-The automated checks also cover correlation across a resume, concurrent principals, cancellation, reused task contexts, retries, rejection of competing exporters, serialized OTLP canaries and a Collector outage. This qualification used a local image. Publishing a reviewed API image is a separate release step.
+The automated checks also cover correlation across a resume, concurrent principals, cancellation, reused task contexts, retries, rejection of competing exporters, serialized OTLP canaries and a Collector outage. This qualification used a local image. The published amd64 `quay.io/enrooted/cuga-api:demo` at digest `sha256:8bd532598e68aafca88cca21740def5c4b0a05d67c62cc6c4649ce2835214e6e` subsequently matched all 18 runtime files changed by PR #15.
