@@ -296,8 +296,12 @@ class SpawnAgentRuntime:
         try:
             agent = self._build_agent(tools)
             from cuga.backend.observability.metadata import operation
+            from cuga.backend.observability.trace_lineage import child_context
 
-            with operation("cuga.subagent"):
+            with (
+                operation("cuga.subagent"),
+                child_context(fresh=not share_workspace, tool_name="spawn_agent"),
+            ):
                 answer = await self._run_stream(agent, task, thread_id, invoke_cfg, spawn_id=spawn_id)
         except asyncio.CancelledError:
             status = "cancelled"
@@ -325,6 +329,10 @@ class SpawnAgentRuntime:
 
     async def execute_async(self, task: str, share_workspace: bool = False) -> str:
         """Fire-and-forget spawn; return future_id for get_agent_result."""
+        from cuga.backend.observability.trace_lineage import unknown
+
+        # Detached work may finish after the parent has persisted its checkpoint.
+        unknown()
         parent_thread_id = self._parent_thread_id()
         set_session_attribute(parent_thread_id)
 
