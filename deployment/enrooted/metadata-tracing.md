@@ -59,10 +59,14 @@ The default configuration continues to send metadata only when tracing is enable
 | `DYNACONF_OBSERVABILITY__TRACE_EVIDENCE_PROFILE` | `enrooted` | Name of the trusted MCP delegation profile. Configure it explicitly if the connector uses another name. |
 | `DYNACONF_OBSERVABILITY__TRACE_USER_TEXT` | `false` | Permit user text. When off, omit the whole chat call because instructions, tool arguments and answers can quote a user. |
 | `DYNACONF_OBSERVABILITY__TRACE_EVIDENCE_FREE` | `false` | Permit calls with a known history containing no released evidence. An unknown history always fails closed. |
-| `DYNACONF_OBSERVABILITY__TRACE_MESSAGE_LIMIT` | `12` | Maximum prompt messages per call, from 1 to 64. |
-| `DYNACONF_OBSERVABILITY__TRACE_BYTE_LIMIT` | `8192` | Combined UTF-8 budget for serialized prompt and completion fields, from 256 to 65536. |
+| `DYNACONF_OBSERVABILITY__TRACE_MESSAGE_LIMIT` | `12` | Maximum prompt messages per call, from 1 to 512. |
+| `DYNACONF_OBSERVABILITY__TRACE_BYTE_LIMIT` | `8192` | Combined UTF-8 budget for serialized prompt and completion fields, from 256 to 524288 (512 KiB). |
 
 Approved model spans carry `enrooted.content.prompt` (JSON role and text records), `enrooted.content.completion` and `enrooted.content.truncated`. Textual tool results and normalized tool names and arguments use the same gate. Credential fields, authorization headers and recognized token and handle formats are redacted before truncation. Rich media and provider-specific metadata are excluded. Content is submitted once. Only sanitized metadata can enter the normal retry queue. A denied model span has a single `enrooted.content.omitted` reason: `destination_not_approved`, `security_changed`, `approval_expired`, or `approval_failed`. A trace service failure leaves the chat response available.
+
+The projector reads both LangChain messages and the supervisor’s OpenAI-style role/content dictionaries. Records appear in conversation order. If a limit cuts the prompt, the latest question and latest tool reply have first claim on the space, followed by other recent messages. A one-message limit keeps the more recent of those two. Compare `enrooted.content.messages_kept` with `messages_total`. A partial message or completion also sets `enrooted.content.truncated`, even when the counts match.
+
+For a single system message, `enrooted.content.system_digest` is the SHA-256 of its redacted text and `enrooted.content.system_bytes` is its UTF-8 length. After a successful, complete export, subsequent calls in the same agent turn can reference that text by digest. A changed system prompt gets its own digest. Use the earlier span with the matching digest to read the full text.
 
 ### Trusted connector and receiver contract
 
@@ -70,13 +74,34 @@ The CUGA client expects a non-tool decide-and-fence endpoint on the **same verif
 
 CUGA uses a fresh user exchange for the MCP audience. The JSON POST contains only `{"evidence_ids":[...]}`. A successful HTTP 200 decision is `{"allowed":true,"expires_at":<Unix epoch seconds>}`; a refusal is `{"allowed":false,"reason":"..."}`. The client refuses expired or malformed approvals, redirects, errors, changed profiles, or missing configuration. It does not send source labels, questions, answers or a destination selected by the model. The MCP server resolves the handles for the caller and sends chunk IDs to its backend. The decision request carries a locally generated W3C `traceparent` whose parent is the specific model call being exported. The trace header has no role in authorization. See [enrooted/context#34](https://github.com/enrooted/context/issues/34).
 
-The API accumulates released handles from authenticated evidence tool results, including uncited context passages. It retains encrypted handle lists for up to 24 hours keyed to the exact scoped checkpoint revision. Fresh isolated children inherit the parent's releases. If a tool or child loads untracked data, the API omits content for the affected context. Examples include durable child checkpoints, shared workspaces, generic tool results, and chat turns with enabled memory or attachments. A missing receipt on a follow-up or resumed turn also omits content. This conservative coverage can produce fewer content spans than model calls.
+The API accumulates every released evidence handle, including uncited context. It stores encrypted receipts for up to 24 hours for the exact scoped checkpoint revision. A local delegated researcher inherits the supervisor’s releases and contributes its own on return. A conversation-scoped child needs a fresh checkpoint or a matching receipt. Missing receipts, detached or shared-workspace children, attachments and unaccounted tool output suppress capture.
 
-Only releases from that named profile and its authenticated resource fingerprint can contribute evidence. CUGA checks the registry-bound original tool name and the returned passage collections. It counts every hit and context passage from generic and bound searches, including uncited passages. Reading and expansion are subject to the same decision. Discovery through `find_knowledge_bases` or `list_knowledge_bases` makes the rest of the turn ineligible: catalog descriptions can reach the model, and the decision endpoint cannot authorize those descriptions using evidence handles.
+- **Context tools.** CUGA verifies the configured profile and resource fingerprint and checks the registry-bound tool and result. Generic and bound searches, reading and expansion add all released passages. Valid catalog results from `find_knowledge_bases` and `list_knowledge_bases` add no evidence. The authenticated connector’s fixed error codes also add none when the HTTP status and complete response shape match. Existing evidence still requires a decision. A catalog-only or error-only call needs the evidence-free switch.
+- **Research tools.** The built-in todo tool returns the current model’s list. For files the model creates in its per-thread workspace, CUGA records the file version, content digest and current evidence handles in turn-local memory. It checks the file on read and includes those handles in the next decision. Files from uploads, previous turns, shared storage or another writer have no valid receipt. A custom tool with the same name receives no exemption.
+- **Evolve.** An empty recall can proceed under the normal evidence policy. Injecting a saved preference or guideline with unverified sources suppresses capture for that context. Evolve 1.8’s save response identifies changed entities but supplies no verified set of source evidence handles. A recalled entity ID and revision alone cannot authorize its text, and private signed-in turns skip writing facts and trajectories to Evolve.
 
 Set `CUGA_TRACE_LINEAGE_DEBUG=1` on the API to diagnose a missing provenance chain. Match the fixed reason and generated model span ID in the API log to the model span in the trace viewer. No tool arguments, names, document IDs, handles, questions or answers are included. An evidence-free first call can instead have the ordinary `destination_not_approved` omission when evidence-free capture is disabled.
 
 ### Governed content qualification
+
+#### Issue #20 qualification
+
+Two isolated Linux amd64 Podman deployments ran real CUGA Chat, Keycloak, Context MCP, the model endpoint, Collector and MLflow against synthetic handbook data. Both used the Hummingbird runtime from issue #18 with this branch’s CUGA source. These results apply to the source build. The published image measurement below is from issue #18.
+
+| Signed-in scenario | Stored model calls | What arrived in MLflow |
+| --- | ---: | --- |
+| Handbook specialist | 2 of 2 | First call and evidence-bearing answer both complete. |
+| Specialist with a long conversation | 2 of 2 | Both calls complete. The largest serialized prompt was 88,812 UTF-8 bytes. |
+| Assistant | 3 of 3 | Discovery preserved the known history. The search triggered one evidence decision. |
+| Deep Research | 11 of 11 | The first supervisor prompt included the question and instructions. Two researcher calls and six supervisor calls received fresh evidence approvals. The other three calls were evidence-free. |
+| Reader without handbook access | 2 of 2 | The authenticated fixed error was visible. The answer contained no handbook fact. |
+| Confidential handbook and follow-up | 1 of 3 | Only the first evidence-free prompt was stored. Both evidence-bearing calls were refused with `destination_not_approved`, including the follow-up with no new tool call. |
+
+To repeat, use the [isolated demo procedure](#repeat-the-integrated-demo-on-a-workstation). Build the API from this checkout and run the Context launcher with `--tracing --trace-content`. In the disposable stack’s CUGA API ConfigMap, set `DYNACONF_OBSERVABILITY__TRACE_EVIDENCE_FREE` to `"true"`, `DYNACONF_OBSERVABILITY__TRACE_MESSAGE_LIMIT` to `"256"` and `DYNACONF_OBSERVABILITY__TRACE_BYTE_LIMIT` to `"524288"`. Keep the synthetic handbook approved for inference and telemetry at the internal level. Run specialist, Assistant discovery, Deep Research and unauthorized-reader questions. To exceed 64 KiB, send twelve short acknowledgement requests with about 6.7 KiB of synthetic padding each on the same thread, then ask for the probation rule. For refusal, raise the document to confidential with telemetry approved only at internal, ask again and follow up on the same thread.
+
+Repeat the specialist question on a second disposable stack with a two-message, 4096-byte budget. The first call kept both records. The next call kept two of four, the latest human question and the tool reply, and reported truncation. Both stacks passed the Context trace checker. An audit of 979 stored spans and their events found no demo credential values or recognized handle formats. Run `demo.py cleanup` for each copy to remove its pod, secrets and volumes.
+
+#### Published issue #18 image
 
 The amd64 API image at `quay.io/enrooted/cuga-api@sha256:99d4a68881a27daaef8230e70fb21ef173d1b759a4df099950c822fc245aca4b` ran with Enrooted Context and MCP revision `8f5b9b9` on a disposable Podman stack. The candidate contains the committed CUGA runtime at `bfbaeee9` over the published #14 Hummingbird runtime and passed its offline asset check. The same digest was promoted to `:demo`.
 
