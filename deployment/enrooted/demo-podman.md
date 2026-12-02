@@ -153,6 +153,10 @@ export CUGA_TEST_CHAT_MODEL="$MODEL"
 
 Set `CUGA_TEST_CHAT_CA` to a private model CA if needed. For a lab model, `CUGA_TEST_CHAT_SKIP_VERIFY=1` turns off TLS verification for the model connection during the test.
 
+### If the RapidOCR download times out
+
+Docling downloads RapidOCR model files from `www.modelscope.cn`. During the build, a read timeout or interrupted transfer gets two retries, after 5 and 10 seconds. Docling reuses completed OCR files in that build step. If all three attempts fail, check that the Podman builder can reach ModelScope over HTTPS and rerun `./deployment/enrooted/publish-images.sh`. The publisher requires a complete API image before uploading either image.
+
 ### If the Mac build exits with status 137
 
 Check the Linux VM's memory and kernel log before retrying:
