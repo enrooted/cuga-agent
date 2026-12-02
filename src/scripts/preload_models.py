@@ -11,6 +11,7 @@ from functools import partial
 import multiprocessing
 import os
 import sys
+import time
 from pathlib import Path
 
 
@@ -96,6 +97,7 @@ def preload_docling() -> None:
     print("→ Preloading docling models...")
     from docling.models.utils.hf_model_download import download_hf_model
     from docling.utils.model_downloader import download_models
+    from requests.exceptions import ChunkedEncodingError, ConnectionError, SSLError, Timeout
 
     output_dir = Path(os.environ.get("DOCLING_ARTIFACTS_PATH", Path.home() / ".cache" / "docling"))
     # Skip heavy/optional models by default (saves ~700MB). Override with env flags.
@@ -104,12 +106,27 @@ def preload_docling() -> None:
     print(
         f"  Downloading models to {output_dir} (code_formula={with_code_formula}, picture_classifier={with_picture_classifier})..."
     )
-    download_models(
-        output_dir=output_dir,
-        with_code_formula=with_code_formula,
-        with_picture_classifier=with_picture_classifier,
-        with_easyocr=True,
-    )
+    # RapidOCR buffers each response before writing the file and reuses completed
+    # files on the next call. Retry here, while the build layer still has its cache.
+    for attempt in range(1, 4):
+        try:
+            download_models(
+                output_dir=output_dir,
+                with_code_formula=with_code_formula,
+                with_picture_classifier=with_picture_classifier,
+                with_easyocr=True,
+            )
+            break
+        except SSLError:
+            raise
+        except (Timeout, ConnectionError, ChunkedEncodingError) as exc:
+            if attempt == 3:
+                raise
+            delay = 5 * attempt
+            print(
+                f"  ! Docling download interrupted ({type(exc).__name__}); retrying in {delay}s", flush=True
+            )
+            time.sleep(delay)
     onnx_repo = docling_onnx_layout_repo_id()
     onnx_dir = output_dir / onnx_repo.replace("/", "--")
     print(f"  Downloading ONNX layout model {onnx_repo}...")
