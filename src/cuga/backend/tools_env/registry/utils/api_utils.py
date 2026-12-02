@@ -167,16 +167,14 @@ async def _post_registry_call(
             delegation = keycloak_exchange.delegation
             try:
                 binding = delegation.unseal(extra[delegation.HEADER])["binding"]
-                if response.status == 200:
-                    trace_lineage.registry_release(
-                        binding["profile"],
-                        binding["destination"],
-                        binding["tool"],
-                        body,
-                        payload["function_name"],
-                    )
-                else:
-                    trace_lineage.unknown()
+                trace_lineage.registry_release(
+                    binding["profile"],
+                    binding["destination"],
+                    binding["tool"],
+                    body,
+                    payload["function_name"],
+                    status=response.status,
+                )
             except (KeyError, TypeError, ValueError):
                 trace_lineage.unknown()
         return response.status, body

@@ -2391,15 +2391,7 @@ async def event_stream(
         and not reset_stop_event
         and not (_knowledge_ctx or _upload_ctx or user_attachments)
     ):
-        from cuga.backend.evolve.preferences import get_preferences
-
-        try:
-            if not (await get_preferences(user_id))["effective_enabled"]:
-                await trace_lineage.restore(checkpoint_thread_id, preloaded_snapshot)
-            else:
-                trace_lineage.unknown(trace_lineage.Cause.MEMORY)
-        except Exception:
-            trace_lineage.unknown(trace_lineage.Cause.MEMORY)
+        await trace_lineage.restore(checkpoint_thread_id, preloaded_snapshot)
 
     from cuga.backend.storage.checkpoint.children import ChildCheckpointRecorder
 

@@ -171,7 +171,7 @@ def test_utf8_budget_and_credentials():
     assert attrs["enrooted.content.truncated"]
     prompt, completion = attrs["enrooted.content.prompt"], attrs["enrooted.content.completion"]
     assert len(prompt.encode()) + len(completion.encode()) <= 256
-    assert len(json.loads(prompt)) <= 3 and "secret-canary" not in prompt and "too-many" not in prompt
+    assert len(json.loads(prompt)) <= 3 and "secret-canary" not in prompt and "too-many" in prompt
 
 
 @pytest.mark.asyncio
@@ -415,5 +415,231 @@ def test_untrusted_or_unaccounted_tool_forbids_entire_call(
         with trace_lineage.tool_call("registered"):
             trace_lineage.registry_release(profile, authority, tool, json.dumps(body), "registered")
         assert not lineage.known and lineage.cause.value == reason
+    finally:
+        trace_lineage.current.reset(token)
+
+
+@pytest.mark.asyncio
+async def test_supervisor_dicts_reach_otlp_and_system_reference_resolves(capture):
+    _, sent = capture
+    system = "Research instructions"
+    messages = [{"role": "system", "content": system}, {"role": "user", "content": QUESTION}]
+    model = SimpleNamespace(ainvoke=AsyncMock(return_value=SimpleNamespace(content=ANSWER)))
+
+    async def run():
+        trace_lineage.current.get().known = True
+        await metadata.invoke_model(model, messages, {})
+        messages.extend(
+            [
+                {
+                    "role": "assistant",
+                    "content": None,
+                    "tool_calls": [{"function": {"name": "search", "arguments": '{"query":"test"}'}}],
+                },
+                {"role": "tool", "content": "newest result"},
+            ]
+        )
+        await metadata.invoke_model(model, messages, {})
+        yield "ok"
+
+    assert [item async for item in metadata.stream(run())] == ["ok"]
+    first, second = [
+        ExportTraceServiceRequest.FromString(w).resource_spans[0].scope_spans[0].spans[0] for w in sent
+    ]
+
+    def attributes(span):
+        return {a.key: getattr(a.value, a.value.WhichOneof("value")) for a in span.attributes}
+
+    a, b = attributes(first), attributes(second)
+    assert [m["text"] for m in json.loads(a["enrooted.content.prompt"])] == [system, QUESTION]
+    assert not a["enrooted.content.truncated"] and not b["enrooted.content.truncated"]
+    prompt = json.loads(b["enrooted.content.prompt"])
+    assert [m["role"] for m in prompt] == ["system", "human", "ai", "tool"]
+    assert prompt[0]["text"] == "[system sha256=" + a["enrooted.content.system_digest"] + "]"
+    assert b["enrooted.content.system_bytes"] == len(system.encode())
+    assert b["enrooted.content.messages_total"] == b["enrooted.content.messages_kept"] == 4
+
+
+def test_large_budget_and_latest_records():
+    messages = [{"role": "system", "content": "system"}, {"role": "user", "content": QUESTION}]
+    messages.extend({"role": "tool", "content": "é" * 1000} for _ in range(90))
+    messages.append({"role": "tool", "content": "latest"})
+    answer = {"role": "assistant", "content": ANSWER}
+    whole = trace_content.project(messages, answer, trace_content.Limits(512, 524288))
+    assert not whole["enrooted.content.truncated"]
+    assert len(json.loads(whole["enrooted.content.prompt"])) == len(messages)
+    cut = trace_content.project(messages, answer, trace_content.Limits(2, 256))
+    assert [m["text"] for m in json.loads(cut["enrooted.content.prompt"])] == [QUESTION, "latest"]
+    assert cut["enrooted.content.truncated"] and cut["enrooted.content.messages_total"] == len(messages)
+    assert cut["enrooted.content.messages_kept"] == 2 and cut["enrooted.content.system_bytes"] == 6
+
+
+@pytest.mark.parametrize(
+    "tool,body,status,expected",
+    [
+        (
+            "find_knowledge_bases",
+            {
+                "knowledge_bases": [
+                    {"id": "a", "name": "a", "title": "A", "content_languages": ["en"], "searchable": True}
+                ],
+                "query": "policy",
+                "more_available": False,
+            },
+            200,
+            True,
+        ),
+        ("list_knowledge_bases", {"knowledge_bases": [], "more_available": False}, 200, True),
+        (
+            "list_knowledge_bases",
+            {
+                "knowledge_bases": [{"id": "a", "name": "a", "title": "A", "passages": []}],
+                "more_available": False,
+            },
+            200,
+            False,
+        ),
+        ("search_employee_handbook", {"error": "not_available"}, 403, True),
+        ("search_employee_handbook", {"error": "not_available", "text": "private"}, 403, False),
+        ("search_employee_handbook", {"error": "not_available"}, 200, False),
+        ("search_employee_handbook", {"error": "unrecognized"}, 422, False),
+        ("another_tool", {"error": "not_available"}, 403, False),
+    ],
+)
+def test_neutral_responses_preserve_prior_evidence(capture, tool, body, status, expected):
+    lineage = trace_lineage.Lineage(known=True)
+    lineage.include("private", AUTHORITY, [SECRET])
+    token = trace_lineage.current.set(lineage)
+    try:
+        with trace_lineage.tool_call("registered"):
+            trace_lineage.registry_release(
+                "private", AUTHORITY, tool, json.dumps(body), "registered", status=status
+            )
+        assert lineage.known is expected and lineage.evidence == {SECRET}
+    finally:
+        trace_lineage.current.reset(token)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "source", ["same", "rewrite", "other_turn", "uploaded", "existing", "shared", "modified"]
+)
+async def test_native_workspace_receipts(tmp_path, monkeypatch, source):
+    from cuga.backend.cuga_graph.nodes.cuga_lite.executors.filesystem.backends import HostWorkspaceBackend
+    from cuga.backend.cuga_graph.nodes.cuga_lite.executors.filesystem.workspace_fs import WorkspaceFilesystem
+
+    monkeypatch.chdir(tmp_path)
+    thread = None if source == "shared" else "thread"
+    fs = WorkspaceFilesystem(backend=HostWorkspaceBackend(thread), thread_id=thread)
+    name = "uploads/request.md" if source == "uploaded" else "request.md"
+    if source == "existing":
+        await fs.write_file(name, "existing")
+    lineage = trace_lineage.Lineage(known=True)
+    token = trace_lineage.current.set(lineage)
+    try:
+        lineage.include("private", AUTHORITY, [SECRET])
+        with trace_lineage.tool_call("write_file"):
+            assert "File written:" in await fs.write_file(name, QUESTION)
+        if source == "rewrite":
+            with trace_lineage.tool_call("write_file"):
+                assert "File written:" in await fs.write_file(name, "updated")
+        if source == "modified":
+            await fs.write_file(name, "changed")
+        if source == "other_turn":
+            lineage = trace_lineage.Lineage(known=True)
+            trace_lineage.current.set(lineage)
+        lineage.evidence.clear()  # Require the read itself to contribute the written release.
+        with trace_lineage.tool_call("read_file"):
+            await fs.read_file(name)
+        assert lineage.known == (source in ("same", "rewrite"))
+        if lineage.known:
+            assert lineage.evidence == {SECRET}
+    finally:
+        trace_lineage.current.reset(token)
+
+
+def test_nested_serialized_tool_credentials_are_redacted_before_budgeting():
+    message = {
+        "role": "assistant",
+        "tool_calls": [
+            {
+                "function": {
+                    "name": "example",
+                    "arguments": json.dumps({"payload": json.dumps({"api_key": "secret-canary"})}),
+                }
+            }
+        ],
+    }
+    attrs = trace_content.project([message], {"content": ANSWER}, trace_content.Limits())
+    assert "secret-canary" not in attrs["enrooted.content.prompt"]
+
+
+@pytest.mark.asyncio
+async def test_local_child_receipt_binds_to_invocation_and_revision(monkeypatch, capture):
+    from cuga.backend.server.auth import delegated_sessions
+
+    receipts = {}
+
+    async def save(kind, key, data, expires):
+        receipts[kind, key] = data
+
+    async def load(kind, key):
+        return receipts.get((kind, key))
+
+    monkeypatch.setattr(delegated_sessions, "save", save)
+    monkeypatch.setattr(delegated_sessions, "load", load)
+    snap = SimpleNamespace(values={}, next=(), config={}, metadata={})
+    agent = SimpleNamespace(graph=SimpleNamespace(aget_state=AsyncMock(return_value=snap)))
+    lineage = trace_lineage.Lineage(known=True)
+    token = trace_lineage.current.set(lineage)
+    try:
+        with trace_lineage.tool_call("researcher"):
+            async with trace_lineage.local_child(agent, "child", False, "researcher") as config:
+                assert trace_lineage.current.get().known
+                trace_lineage.current.get().include("private", AUTHORITY, [SECRET])
+                snap.config = {"configurable": {"checkpoint_id": "c1"}}
+                snap.values = {"state": True}
+                snap.metadata = config["metadata"]
+        assert lineage.evidence == {SECRET} and len(receipts) == 1
+        lineage.evidence.clear()
+        with trace_lineage.tool_call("researcher"):
+            async with trace_lineage.local_child(agent, "child", False, "researcher") as config:
+                assert config["configurable"] == {"checkpoint_id": "c1"}
+                assert trace_lineage.current.get().evidence == {SECRET}
+                snap.config = {"configurable": {"checkpoint_id": "c2"}}
+                snap.metadata = {"cuga_child_receipt": "another-invocation"}
+        assert len(receipts) == 1
+        with trace_lineage.tool_call("researcher"):
+            async with trace_lineage.local_child(agent, "child", False, "researcher"):
+                assert not trace_lineage.current.get().known
+        assert not lineage.known
+    finally:
+        trace_lineage.current.reset(token)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("guideline,fact", [("", ""), ("remembered guidance", ""), ("", "remembered fact")])
+async def test_empty_memory_recall_and_unattributed_content(monkeypatch, guideline, fact):
+    from cuga.backend.evolve import memory
+
+    monkeypatch.setattr(memory, "memory_enabled", AsyncMock(return_value=True))
+    for name, value in {
+        "get_guidelines_with_attribution": None,
+        "get_guidelines": guideline,
+        "retrieve_user_facts": {"categories": {"user": [{"content": fact}]}},
+        "store_user_facts": None,
+    }.items():
+        monkeypatch.setattr(memory.EvolveIntegration, name, AsyncMock(return_value=value))
+    lineage = trace_lineage.Lineage(known=True)
+    token = trace_lineage.current.set(lineage)
+    try:
+        state = SimpleNamespace(sub_task="question", user_id="alice", thread_id="one", service_scope={})
+        extension = await memory.build_evolve_special_instructions_extension(
+            state=state, configurable={}, timeout=1
+        )
+        assert "Persistent memory is enabled" in extension and (guideline or fact) in extension
+        assert lineage.known is (not (guideline or fact))
+        if not lineage.known:
+            assert lineage.cause == trace_lineage.Cause.MEMORY
     finally:
         trace_lineage.current.reset(token)

@@ -132,7 +132,13 @@ async def create_update_todos_tool(
                 write_todos(serialized)
 
         normalized = [t if isinstance(t, Todo) else Todo(**t) for t in todos_list]
-        return TodosOutput(todos=normalized)
+        result = TodosOutput(todos=normalized)
+        from cuga.backend.observability.trace_lineage import native_tool
+
+        call = native_tool("create_update_todos")
+        if call:
+            call.accounted = True
+        return result
 
     return StructuredTool.from_function(
         func=create_update_todos_func,

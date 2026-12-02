@@ -156,18 +156,21 @@ def create_agent_delegation_func(
             # pause notice as the answer and the child stays parked in its own saver (#774).
             async with child_checkpoint_lock(agent_or_config, child_thread_id):
                 from cuga.backend.observability.metadata import operation
-                from cuga.backend.observability.trace_lineage import child_context
+                from cuga.backend.observability.trace_lineage import local_child
 
                 with (
                     operation("cuga.delegate"),
                     operation("cuga.subagent"),
-                    child_context(fresh=scope == MEMORY_SCOPE_CALL, tool_name=tool_name),
                 ):
-                    result = await agent_or_config.invoke(
-                        task,
-                        thread_id=child_thread_id,
-                        variables=vars_to_pass if vars_to_pass else None,
-                    )
+                    async with local_child(
+                        agent_or_config, child_thread_id, scope == MEMORY_SCOPE_CALL, tool_name
+                    ) as trace_config:
+                        result = await agent_or_config.invoke(
+                            task,
+                            thread_id=child_thread_id,
+                            config=trace_config,
+                            variables=vars_to_pass if vars_to_pass else None,
+                        )
 
             if (
                 hasattr(result, "variables")

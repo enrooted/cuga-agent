@@ -43,6 +43,8 @@ async def build_evolve_special_instructions_extension(
             "Do not promise to remember preferences in future conversations."
         )
 
+    from cuga.backend.observability import trace_lineage
+
     if timeout is None:
         timeout = settings.evolve.timeout
 
@@ -95,6 +97,8 @@ async def build_evolve_special_instructions_extension(
             evolve_guidelines = None
         evolve_section = build_evolve_guidelines_section(str(evolve_guidelines) if evolve_guidelines else "")
         if evolve_section:
+            # Entity IDs and revisions identify recalled text but do not authorize its sources.
+            trace_lineage.unknown(trace_lineage.Cause.MEMORY)
             extra += evolve_section
             used_entity_ids.extend(attributed_guideline_ids)
             logger.info("Evolve: Injected guidelines into system prompt")
@@ -152,6 +156,7 @@ async def build_evolve_special_instructions_extension(
                         used_revisions[str(fact.get("id"))] = fact["revision"]
         preference_section, retrieved_fact_ids = build_evolve_user_preference_with_attribution(categories)
         if preference_section:
+            trace_lineage.unknown(trace_lineage.Cause.MEMORY)
             extra += preference_section
             used_entity_ids.extend(retrieved_fact_ids)
             logger.info("Evolve: Injected user preference context into system prompt")
