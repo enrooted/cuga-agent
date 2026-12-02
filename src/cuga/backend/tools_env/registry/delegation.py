@@ -12,6 +12,25 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 MODE = "keycloak_user_exchange"
 CHALLENGE = "delegated_user_token_required"
+EVIDENCE_ERROR_STATUS = {
+    "not_available": 403,
+    "evidence_unavailable": 404,
+    "unsupported_structure": 422,
+    "unsupported_or_invalid": 422,
+    "not_expandable": 422,
+    "invalid_request": 422,
+    "knowledge_base_required": 422,
+    "reauthentication_required": 401,
+    "identity_provider_unavailable": 503,
+    "backend_unavailable": 503,
+    "backend_timeout": 504,
+    "backend_error": 502,
+    "throttled": 429,
+    "not_supported": 422,
+    "response_too_large": 422,
+    "evidence_error": 422,
+}
+
 HEADER = "X-Cuga-Delegated-Call"
 
 
@@ -216,34 +235,8 @@ async def dispatch(manager, config, request, agent_id, envelope):
         if result.is_error:
             # Expose only the server's stable error category, never upstream text or evidence.
             code = text.split(maxsplit=1)[0].rstrip(":") if text else ""
-            allowed = {
-                "not_available",
-                "evidence_unavailable",
-                "unsupported_structure",
-                "unsupported_or_invalid",
-                "not_expandable",
-                "invalid_request",
-                "knowledge_base_required",
-                "reauthentication_required",
-                "identity_provider_unavailable",
-                "backend_unavailable",
-                "backend_timeout",
-                "backend_error",
-                "throttled",
-                "not_supported",
-                "response_too_large",
-            }
-            code = code if code in allowed else "evidence_error"
-            status = {
-                "reauthentication_required": 401,
-                "not_available": 403,
-                "evidence_unavailable": 404,
-                "throttled": 429,
-                "identity_provider_unavailable": 503,
-                "backend_unavailable": 503,
-                "backend_error": 502,
-                "backend_timeout": 504,
-            }.get(code, 422)
+            code = code if code in EVIDENCE_ERROR_STATUS else "evidence_error"
+            status = EVIDENCE_ERROR_STATUS[code]
             return JSONResponse({"error": code}, status_code=status)
         content = result.structured_content
         if content is None:
