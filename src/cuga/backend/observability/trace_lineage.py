@@ -1,11 +1,13 @@
 """Turn-local accounting for evidence that may reach a model, including uncited passages."""
 
+import hashlib
 import json
 import logging
 import os
 import re
 import time
-from contextlib import contextmanager
+import uuid
+from contextlib import asynccontextmanager, contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 from enum import StrEnum
@@ -48,6 +50,8 @@ class Lineage:
     authority: str = ""
     profile: str = ""
     evidence: set[str] = field(default_factory=set)
+    files: dict = field(default_factory=dict)
+    sent_systems: set[str] = field(default_factory=set)
 
     def invalidate(self, cause):
         if self.known or self.cause == Cause.TURN:
@@ -86,7 +90,7 @@ def unknown(cause=Cause.TOOL):
         lineage.invalidate(cause)
 
 
-def record_release(profile, authority, tool, body):
+def record_release(profile, authority, tool, body, *, status=200):
     """Only call at the validated registry retry with the authenticated tool name."""
     lineage = current.get()
     if lineage is None or not lineage.known:
@@ -115,10 +119,30 @@ def record_release(profile, authority, tool, body):
         if len(body) > 2 * 1024 * 1024:
             raise ValueError
         result = json.loads(body)
-        if tool in {"find_knowledge_bases", "list_knowledge_bases"}:
-            unknown(Cause.CATALOG)
+        catalog = tool in {"find_knowledge_bases", "list_knowledge_bases"}
+        search = isinstance(tool, str) and re.fullmatch(r"search_[a-z0-9_]{1,56}", tool)
+        if status != 200:
+            code = result.get("error") if isinstance(result, dict) else None
+            if (catalog or search or tool in {"expand_evidence", "read_evidence", "read_document"}) and (
+                isinstance(code, str)
+                and result == {"error": code}
+                and delegation.EVIDENCE_ERROR_STATUS.get(code) == status
+            ):
+                lineage.include(profile, authority, ())
+                return
+            raise ValueError
+        if catalog:
+            from cuga.backend.observability.trace_catalog import FoundCatalog, ListedCatalog
+
+            schema = FoundCatalog if tool == "find_knowledge_bases" else ListedCatalog
+            try:
+                schema.model_validate(result)
+            except ValueError:
+                unknown(Cause.CATALOG)
+                return
+            lineage.include(profile, authority, ())
             return
-        if isinstance(tool, str) and re.fullmatch(r"search_[a-z0-9_]{1,56}", tool):
+        if search:
             if result["status"] not in ("ok", "empty"):
                 raise ValueError
             groups = (result["hits"], result["context"] if result["context"] is not None else [])
@@ -177,7 +201,7 @@ async def restore(thread, snapshot):
         receipt = await delegated_sessions.load(_RECEIPT_KIND, _receipt_key(thread, snapshot))
         if receipt and isinstance(receipt["ids"], list):
             lineage.known = True
-            if receipt["ids"]:
+            if receipt["ids"] or receipt["profile"] or receipt["authority"]:
                 lineage.include(receipt["profile"], receipt["authority"], receipt["ids"])
     except Exception:
         unknown()
@@ -217,6 +241,54 @@ class ToolCall:
 _tool: ContextVar[ToolCall | None] = ContextVar("cuga_trace_tool", default=None)
 
 
+def native_tool(name):
+    """Only the concrete built-in implementation can attest to the result it produced."""
+    call = _tool.get()
+    lineage = current.get()
+    return call if call and call.name == name and lineage and lineage.known else None
+
+
+def _file_version(stream):
+    st = os.fstat(stream.fileno())
+    return (
+        st.st_dev,
+        st.st_ino,
+        st.st_ctime_ns,
+        st.st_mtime_ns,
+        st.st_size,
+    )
+
+
+def wrote_file(key, stream, content):
+    call = native_tool("write_file")
+    lineage = current.get()
+    if call and (key in lineage.files or len(lineage.files) < _MAX_ITEMS) and lineage.pending == 1:
+        lineage.files[key] = (
+            _file_version(stream),
+            hashlib.sha256(content.encode("utf-8")).digest(),
+            lineage.profile,
+            lineage.authority,
+            frozenset(lineage.evidence),
+        )
+        call.accounted = True
+
+
+def may_rewrite(key, stream):
+    receipt = current.get().files.get(key)
+    return receipt is not None and receipt[0] == _file_version(stream)
+
+
+def read_file(key, stream, content):
+    call = native_tool("read_file")
+    lineage = current.get()
+    if call and key in lineage.files:
+        version, digest, profile, authority, ids = lineage.files[key]
+        if version == _file_version(stream) and digest == hashlib.sha256(content.encode("utf-8")).digest():
+            if profile:
+                lineage.include(profile, authority, ids)
+            call.accounted = True
+
+
 @contextmanager
 def tool_call(name):
     lineage = current.get()
@@ -235,14 +307,14 @@ def tool_call(name):
             unknown()
 
 
-def registry_release(profile, authority, tool, body, function_name):
+def registry_release(profile, authority, tool, body, function_name, *, status=200):
     call = _tool.get()
     if call is not None:
         if call.name != function_name:
             unknown(Cause.NESTED)
             return
         call.accounted = True
-    record_release(profile, authority, tool, body)
+    record_release(profile, authority, tool, body, status=status)
 
 
 @contextmanager
@@ -272,7 +344,51 @@ def child_context(fresh, tool_name):
         current.reset(token)
         if not child.known or child.pending:
             parent.invalidate(child.cause if not child.known else Cause.PENDING)
-        elif child.evidence:
+        elif child.profile:
             parent.include(child.profile, child.authority, child.evidence)
         if call is not None:
             call.accounted = True
+
+
+@asynccontextmanager
+async def local_child(agent, thread, call_scoped, tool_name):
+    """Called under the SDK child checkpoint lock. Bind durable releases to an exact revision."""
+    with child_context(True, tool_name):
+        child = current.get()
+        if child is None or not child.known or call_scoped:
+            yield
+            return
+        config = {"configurable": {"thread_id": thread}}
+        from cuga.backend.server.auth import delegated_sessions
+
+        kind = "trace-child-evidence-v1"
+        invocation = uuid.uuid4().hex
+        run_config = {"metadata": {"cuga_child_receipt": invocation}}
+        try:
+            snapshot = await agent.graph.aget_state(config)
+            if snapshot.values or snapshot.next:
+                # The SDK reads and invokes the exact snapshot whose receipt we checked.
+                run_config["configurable"] = {
+                    "checkpoint_id": snapshot.config["configurable"]["checkpoint_id"]
+                }
+                receipt = await delegated_sessions.load(kind, _receipt_key(thread, snapshot))
+                if not receipt or not isinstance(receipt["ids"], list):
+                    unknown(Cause.CHECKPOINT)
+                elif receipt["profile"] or receipt["authority"] or receipt["ids"]:
+                    child.include(receipt["profile"], receipt["authority"], receipt["ids"])
+        except Exception:
+            unknown(Cause.CHECKPOINT)
+        yield run_config
+        if child.known and not child.pending:
+            try:
+                snapshot = await agent.graph.aget_state(config)
+                if snapshot.metadata.get("cuga_child_receipt") != invocation:
+                    return
+                await delegated_sessions.save(
+                    kind,
+                    _receipt_key(thread, snapshot),
+                    {"profile": child.profile, "authority": child.authority, "ids": sorted(child.evidence)},
+                    time.time() + 86400,
+                )
+            except Exception:
+                pass  # A later call at this revision requires its own receipt.
