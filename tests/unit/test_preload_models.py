@@ -193,6 +193,34 @@ def test_preload_docling_downloads_onnx_layout_model(tmp_path: Path, monkeypatch
 
 
 @pytest.mark.unit
+@pytest.mark.parametrize("failures", [1, 2, 3])
+def test_docling_retries_read_timeouts_in_same_cache(tmp_path, monkeypatch, failures):
+    from requests.exceptions import ReadTimeout
+    from scripts.preload_models import preload_docling
+
+    monkeypatch.setenv("DOCLING_ARTIFACTS_PATH", str(tmp_path))
+    with (
+        patch(
+            "docling.utils.model_downloader.download_models", side_effect=[ReadTimeout()] * failures + [None]
+        ) as download,
+        patch("docling.models.utils.hf_model_download.download_hf_model") as layout,
+        patch("scripts.preload_models.time.sleep") as sleep,
+    ):
+        if failures == 3:
+            with pytest.raises(ReadTimeout):
+                preload_docling()
+            layout.assert_not_called()
+        else:
+            preload_docling()
+            layout.assert_called_once()
+
+    assert [call.kwargs["output_dir"] for call in download.call_args_list] == [tmp_path] * min(
+        failures + 1, 3
+    )
+    assert [call.args[0] for call in sleep.call_args_list] == [5, 10][:failures]
+
+
+@pytest.mark.unit
 def test_preload_docling_fails_build_when_download_fails() -> None:
     from scripts.preload_models import preload_docling
 
