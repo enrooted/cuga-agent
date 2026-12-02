@@ -89,11 +89,41 @@ class HostWorkspaceBackend(FilesystemBackend):
         return public_workspace_path(p, thread_id=self.thread_id)
 
     async def read_text(self, path: str, *, operation: str) -> str:
-        return self._resolve(path, operation=operation).read_text(encoding="utf-8", errors="replace")
+        from cuga.backend.observability import trace_lineage
+
+        p = self._resolve(path, operation=operation)
+        with p.open(encoding="utf-8", errors="replace") as stream:
+            content = stream.read()
+            if self.thread_id and operation == "read_file" and trace_lineage.native_tool(operation):
+                trace_lineage.read_file((self.thread_id, p), stream, content)
+        return content
 
     async def write_text(self, path: str, content: str, *, operation: str) -> str:
         p = self._resolve(path, operation=operation)
         p.parent.mkdir(parents=True, exist_ok=True)
+        from cuga.backend.observability import trace_lineage
+
+        if self.thread_id and operation == "write_file" and trace_lineage.native_tool(operation):
+            relative = p.relative_to(thread_workspace_root(self.thread_id).resolve())
+            if relative.parts and relative.parts[0] != "uploads":
+                key = (self.thread_id, p)
+                try:
+                    stream = p.open("x", encoding="utf-8")
+                    created = True
+                except FileExistsError:
+                    # Inspect the open descriptor before truncation changes its version.
+                    fd = os.open(p, os.O_WRONLY | os.O_CREAT, 0o666)
+                    stream = os.fdopen(fd, "w", encoding="utf-8")
+                    created = False
+                with stream:
+                    owned = created or trace_lineage.may_rewrite(key, stream)
+                    if not created:
+                        stream.truncate(0)
+                    stream.write(content)
+                    if owned:
+                        stream.flush()
+                        trace_lineage.wrote_file(key, stream, content)
+                return self._public(p)
         p.write_text(content, encoding="utf-8")
         return self._public(p)
 
