@@ -7,3 +7,4 @@ apps/*
 apps/enrooted-ui/node_modules/
 apps/enrooted-ui/dist/
 apps/enrooted-ui/e2e/
+!src/frontend_workspaces/agentic_chat/src/citations/ContextPassage.tsx
