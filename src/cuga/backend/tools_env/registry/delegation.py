@@ -206,7 +206,9 @@ async def dispatch(manager, config, request, agent_id, envelope):
         "registration": fingerprint([agent_id, config.model_dump(), tool]),
         "request": fingerprint(request.model_dump()),
     }
-    if profile.trace_fence_path:
+    from cuga.config import settings
+
+    if profile.trace_fence_path or name == settings.observability.trace_evidence_profile:
         binding["tool"] = tool
     if not envelope:
         return JSONResponse({"error": CHALLENGE, "binding": seal(binding)}, status_code=401)
@@ -219,7 +221,6 @@ async def dispatch(manager, config, request, agent_id, envelope):
         return JSONResponse({"error": "Invalid evidence call binding"}, status_code=403)
     from contextlib import nullcontext
     from cuga.backend.observability import metadata
-    from cuga.config import settings
 
     parent = credential.get("traceparent")
     if metadata.unsafe_config(settings):
