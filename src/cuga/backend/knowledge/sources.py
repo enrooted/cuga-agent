@@ -325,6 +325,9 @@ def resolve_citations(text: str, ledger: SourceLedger | None) -> tuple[str, list
     if not has_citation_markers(text):
         return text, []
 
+    from cuga.backend.server.evidence_citations import MAX_CONTEXT_SOURCES, active_map
+
+    offset = MAX_CONTEXT_SOURCES if active_map() else 0
     numbers: dict[str, int] = {}  # cite_id -> display n
     ordered: list[SourceRecord] = []
     warned: set[str] = set()
@@ -351,7 +354,7 @@ def resolve_citations(text: str, ledger: SourceLedger | None) -> tuple[str, list
                     warned.add(cite_id)
                 continue
             if cite_id not in numbers:
-                numbers[cite_id] = len(numbers) + 1
+                numbers[cite_id] = offset + len(numbers) + 1
                 ledger.mark_cited(cite_id)
                 ordered.append(record)
             out.append(f"[{numbers[cite_id]}]")
@@ -359,7 +362,7 @@ def resolve_citations(text: str, ledger: SourceLedger | None) -> tuple[str, list
 
     parts = _CODE_RE.split(text)
     resolved = "".join(part if i % 2 else _MARKER_RE.sub(_sub, part) for i, part in enumerate(parts))
-    sources = [rec.to_snapshot(n=i + 1) for i, rec in enumerate(ordered)]
+    sources = [rec.to_snapshot(n=offset + i + 1) for i, rec in enumerate(ordered)]
     return resolved, sources
 
 
