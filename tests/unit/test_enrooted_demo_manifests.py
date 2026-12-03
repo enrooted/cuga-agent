@@ -3,6 +3,7 @@
 import json
 import os
 import platform
+import shutil
 from pathlib import Path
 import subprocess
 import sys
@@ -250,11 +251,39 @@ def test_demo_rejects_conflicting_options(tmp_path, options):
     assert not (tmp_path / "keycloak/preview.yaml").exists()
 
 
-@pytest.mark.unit
-@pytest.mark.skipif(os.name != "posix", reason="The Podman publisher targets Linux and macOS")
-@pytest.mark.parametrize(("arch", "tag"), [("arm64", "demo-mac"), ("amd64", "demo")])
-def test_native_publisher_pushes_only_its_two_tags(tmp_path, arch, tag):
-    script = Path(__file__).resolve().parents[2] / "deployment/enrooted/publish-images.sh"
+@pytest.fixture
+def publisher(tmp_path):
+    repo = tmp_path / "repo"
+    script = repo / "deployment/enrooted/publish-images.sh"
+    script.parent.mkdir(parents=True)
+    shutil.copy2(Path(__file__).resolve().parents[2] / "deployment/enrooted/publish-images.sh", script)
+    subprocess.run(["git", "init", "-q", repo], check=True)
+    subprocess.run(["git", "add", "."], cwd=repo, check=True)
+    subprocess.run(
+        [
+            "git",
+            "-c",
+            "user.name=Publisher test",
+            "-c",
+            "user.email=test@example.com",
+            "-c",
+            "commit.gpgsign=false",
+            "commit",
+            "-qm",
+            "test source",
+        ],
+        cwd=repo,
+        check=True,
+    )
+    revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip()
+    curl = tmp_path / "curl"
+    curl.write_text("""#!/bin/sh
+for url; do :; done
+[ "$url" = "https://api.github.com/repos/enrooted/cuga-agent/commits/$TEST_REVISION" ] || exit 1
+[ "$TEST_REMOTE" = known ] || exit 22
+echo "$TEST_REVISION"
+""")
+    curl.chmod(0o755)
     stub = tmp_path / "podman"
     stub.write_text(
         """#!/bin/sh
@@ -276,10 +305,21 @@ esac
     env = dict(
         os.environ,
         PATH=str(tmp_path) + os.pathsep + os.environ["PATH"],
-        TEST_ARCH=arch,
+        TEST_ARCH="amd64",
+        TEST_REMOTE="known",
+        TEST_REVISION=revision,
         TEST_CALLS=str(calls),
         IMAGE_PREFIX="quay.io/enrooted",
     )
+    return script, env, calls
+
+
+@pytest.mark.unit
+@pytest.mark.skipif(os.name != "posix", reason="The Podman publisher targets Linux and macOS")
+@pytest.mark.parametrize(("arch", "tag"), [("arm64", "demo-mac"), ("amd64", "demo")])
+def test_native_publisher_pushes_only_its_two_tags(publisher, arch, tag):
+    script, env, calls = publisher
+    env["TEST_ARCH"] = arch
     subprocess.run([script], check=True, env=env)
     commands = [line.split() for line in calls.read_text().splitlines()]
     assert [cmd[0] for cmd in commands] == ["build", "build", "push", "push"]
@@ -288,3 +328,33 @@ esac
     ]
     for cmd in commands[:2]:
         assert cmd[cmd.index("--platform") + 1] == "linux/" + arch
+        revision = env["TEST_REVISION"]
+        assert {cmd[i + 1] for i, arg in enumerate(cmd) if arg == "--label"} == {
+            "org.opencontainers.image.source=https://github.com/enrooted/cuga-agent",
+            f"org.opencontainers.image.revision={revision}",
+            f"vcs-ref={revision}",
+            f"org.opencontainers.image.version={revision[:12]}",
+            f"version={revision[:12]}",
+        }
+
+
+@pytest.mark.unit
+@pytest.mark.skipif(os.name != "posix", reason="The Podman publisher targets Linux and macOS")
+def test_publisher_requires_verifiable_source_for_official_demo(publisher):
+    script, env, calls = publisher
+    env["TEST_REMOTE"] = "missing"
+    result = subprocess.run([script], env=env, capture_output=True, text=True)
+    assert result.returncode and "Could not verify" in result.stderr and not calls.exists()
+
+    (script.parent / "new-file").touch()
+    env["TEST_REMOTE"] = "known"
+    result = subprocess.run([script], env=env, capture_output=True, text=True)
+    assert result.returncode and "clean checkout" in result.stderr and not calls.exists()
+
+    env["TEST_REMOTE"] = "missing"
+    subprocess.run([script, "--tag", "development"], env=env, check=True)
+    builds = [line for line in calls.read_text().splitlines() if line.startswith("build ")]
+    assert len(builds) == 2
+    assert all(
+        f"org.opencontainers.image.version={env['TEST_REVISION'][:12]}-dirty" in line for line in builds
+    )

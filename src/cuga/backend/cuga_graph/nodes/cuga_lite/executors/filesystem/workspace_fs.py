@@ -181,6 +181,17 @@ class WorkspaceFilesystem:
             return f"[read_file error] {exc}"
         return _apply_slice_and_grep(content, start_line, end_line, grep_pattern)
 
+    async def _write_text(self, path, content, operation):
+        from cuga.backend.server.evidence_citations import active_map, is_final_report
+
+        citations = active_map() if is_final_report(path) else None
+        if citations:
+            content, numbers = citations.resolve_text(content)
+        display = await self.backend.write_text(path, content, operation=operation)
+        if citations:
+            citations.record_report(content, numbers)
+        return display
+
     async def write_file(self, path: str, content: str) -> str:
         try:
             if _is_python_script_path(path):
@@ -188,7 +199,7 @@ class WorkspaceFilesystem:
                 py_err = _validate_python_script(content, path)
                 if py_err:
                     return f"[write_file error] {py_err}. Rewrite and retry."
-            display = await self.backend.write_text(path, content, operation="write_file")
+            display = await self._write_text(path, content, "write_file")
             return f"File written: {display} ({len(content)} chars)"
         except Exception as exc:
             return f"[write_file error] {exc}"
@@ -198,7 +209,7 @@ class WorkspaceFilesystem:
             content = await self.backend.read_text(path, operation="edit_file")
             new_content, message = _apply_file_edits(content, edits, path, dryRun)
             if not dryRun and new_content != content:
-                await self.backend.write_text(path, new_content, operation="edit_file")
+                await self._write_text(path, new_content, "edit_file")
             return message
         except Exception as exc:
             return f"[edit_file error] {exc}"

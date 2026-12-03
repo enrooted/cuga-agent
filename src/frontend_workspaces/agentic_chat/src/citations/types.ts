@@ -1,4 +1,6 @@
-export interface MessageSource {
+import type { ContextSource } from "./ContextPassage"
+
+export interface MessageSource extends ContextSource {
   n: number;
   cite_id: string;
   filename: string;
@@ -18,6 +20,7 @@ const PAGELESS_EXTENSIONS = ['.txt', '.md', '.log', '.json', '.csv', '.xml', '.d
 
 /** Page label, honest about formats where "page" is really a chunk ordinal. */
 export function pageLabel(source: Pick<MessageSource, 'filename' | 'page'>): string {
+  if ("pages" in source && Array.isArray(source.pages) && source.pages.length) return 'p.' + source.pages.join(', ');
   if (source.page === null || source.page === undefined) return '';
   const lower = source.filename.toLowerCase();
   if (PAGELESS_EXTENSIONS.some((ext) => lower.endsWith(ext))) return '';
@@ -41,6 +44,7 @@ export function pageFragment(source: Pick<MessageSource, 'filename' | 'page'>): 
 }
 
 export function scopeLabel(scope: string): string {
+  if (scope === "enrooted") return "Enrooted Context"
   return scope === 'session' ? 'This conversation' : 'Agent knowledge';
 }
 

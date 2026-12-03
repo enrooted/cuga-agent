@@ -2529,6 +2529,18 @@ async def event_stream(
                                             },
                                         }
                                         active_policies.append(policy_data)
+                        from cuga.backend.server.evidence_citations import map_for_answer
+
+                        citations = map_for_answer(getattr(run_agent, "_runtime_config", {}))
+                        if citations and event.answer:
+                            native = event.sources or []
+                            event.answer, cited = citations.resolve_text(
+                                event.answer, {s["n"] for s in native}
+                            )
+                            event.sources = [
+                                *native,
+                                *(citations.snapshot(n, runtime_agent_id, thread_id) for n in cited),
+                            ]
                         if settings.advanced_features.wxo_integration:
                             # WXO is raw text — append a plain-text sources footer
                             # (applied once, before final_answer_text is built, so
@@ -2568,6 +2580,15 @@ async def event_stream(
                             if settings.advanced_features.wxo_integration and memory_turn_id
                             else final_answer_text
                         )
+                        if citations and citations.entries:
+                            saved = {"data": final_answer_text}
+                            if settings.advanced_features.wxo_integration:
+                                if memory_turn_id:
+                                    saved["memory_turn_id"] = memory_turn_id
+                            elif event.answer:
+                                saved = dict(answer_payload)
+                            saved["context_citations"] = citations.receipt()
+                            persisted_answer_text = json.dumps(saved)
                         logger.info("=" * 80)
                         logger.info("FINAL ANSWER")
                         logger.info("=" * 80)
@@ -3918,6 +3939,15 @@ async def get_conversation_stream_events(
             event.model_dump() if hasattr(event, 'model_dump') else dict(event)
             for event in stream_history.events
         ]
+        for event in events_dict:
+            if event["event_name"] == "Answer" and '"context_citations"' in event["event_data"]:
+                try:
+                    payload = json.loads(event["event_data"])
+                except ValueError:
+                    continue
+                if isinstance(payload, dict) and "context_citations" in payload:
+                    del payload["context_citations"]
+                    event["event_data"] = json.dumps(payload)
         from cuga.backend.evolve.saved_memory_tracking import enrich_saved_memories
 
         try:
@@ -3928,6 +3958,25 @@ async def get_conversation_stream_events(
     except Exception as e:
         logger.error(f"Failed to get conversation stream events: {e}")
         raise HTTPException(status_code=500, detail=f"Failed to get conversation stream events: {str(e)}")
+
+
+@app.post("/api/context-citations/{thread_id}/{turn_id}/{n}")
+async def open_context_citation(
+    request: Request,
+    thread_id: str,
+    turn_id: str,
+    n: int,
+    agent_id: str,
+    current_user: Optional[UserInfo] = Depends(require_chat_access),
+):
+    from cuga.backend.server.evidence_citations import find_receipt, open_passage
+
+    session = getattr(request.state, "delegated_session", None)
+    if not current_user or not session:
+        raise HTTPException(401, "Sign in to open a citation")
+    history = await get_conversation_db().get_stream_events(agent_id, thread_id, current_user.sub)
+    result = await open_passage(find_receipt(history, turn_id=turn_id), n, session)
+    return JSONResponse(result, headers={"Cache-Control": "no-store"})
 
 
 @app.get("/api/config/tools")
@@ -5365,6 +5414,18 @@ async def get_workspace_file(
     """Endpoint to retrieve a file's content from the workspace."""
     try:
         tid = await _require_workspace_thread_access(request, thread_id, current_user)
+
+        async def preview(content):
+            data = {"content": content, "path": str(path)}
+            from cuga.backend.server.evidence_citations import is_final_report, report_sources
+
+            if current_user and tid and is_final_report(path):
+
+                owner = await _assert_thread_access(tid, current_user.sub, create=False)
+                history = await get_conversation_db().get_stream_events(owner, tid, current_user.sub)
+                data.update(report_sources(history, content, owner, tid))
+            return JSONResponse(data, headers={"Cache-Control": "no-store"})
+
         if workspace_tree_is_native_backed():
             try:
                 loop = asyncio.get_event_loop()
@@ -5381,7 +5442,7 @@ async def get_workspace_file(
                 raise HTTPException(status_code=500, detail="Failed to load file") from e
             except UnicodeDecodeError:
                 raise HTTPException(status_code=415, detail="File is not a text file")
-            return JSONResponse({"content": content, "path": str(path)})
+            return await preview(content)
         if workspace_tree_is_sandbox_backed():
             if not tid:
                 raise HTTPException(status_code=400, detail="thread_id required for sandbox workspace")
@@ -5399,7 +5460,7 @@ async def get_workspace_file(
                 raise HTTPException(status_code=500, detail="Failed to load file") from e
             except UnicodeDecodeError:
                 raise HTTPException(status_code=415, detail="File is not a text file")
-            return JSONResponse({"content": content, "path": str(path)})
+            return await preview(content)
 
         try:
             file_path = resolve_host_workspace_path(path, tid)
@@ -5428,7 +5489,7 @@ async def get_workspace_file(
         except UnicodeDecodeError:
             raise HTTPException(status_code=415, detail="File is not a text file")
 
-        return JSONResponse({"content": content, "path": str(path)})
+        return await preview(content)
     except HTTPException:
         raise
     except Exception as e:

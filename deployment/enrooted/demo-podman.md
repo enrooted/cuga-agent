@@ -141,6 +141,15 @@ podman login quay.io
 
 Each machine builds both images from its own checkout, runs a startup check on each and pushes its two tags directly. Run the command whenever you want to refresh that platform. The two platforms can use different revisions. Set `IMAGE_PREFIX` to change registries or pass `--tag` to publish a custom tag.
 
+For the official Quay tags, start with a clean checkout and push the source commit to the Enrooted fork first. The publisher uses `curl` to verify the commit on GitHub before building. Both images carry the fork URL in `org.opencontainers.image.source`, the full Git SHA in `org.opencontainers.image.revision` and `vcs-ref`, and its short form in `org.opencontainers.image.version` and `version`. A custom tag built with local changes gets a `-dirty` version suffix.
+
+To check the published revision without downloading the image layers, run:
+
+```sh
+skopeo inspect --format '{{index .Labels "org.opencontainers.image.revision"}}' \
+  docker://quay.io/enrooted/cuga-api:demo
+```
+
 For a full Keycloak sign-in and chat test before upload, use:
 
 ```sh

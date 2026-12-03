@@ -161,7 +161,8 @@ export class CugaCiteElement extends HTMLElement {
     button.textContent = n;
     button.setAttribute('aria-label', `Source ${n}: ${this.getAttribute('filename') || ''}`);
     root.querySelector('.file')!.textContent = this.getAttribute('filename') || '';
-    const scope = this.getAttribute('scope') === 'session' ? 'session' : 'agent';
+    const kind = this.getAttribute('scope');
+    const scope = kind === 'enrooted' ? 'Enrooted Context' : kind === 'session' ? 'session' : 'agent';
     const page = this.getAttribute('page') || '';
     root.querySelector('.meta')!.textContent = [scope, page].filter(Boolean).join(' · ');
     root.querySelector('.section')!.textContent = this.getAttribute('section') || '';

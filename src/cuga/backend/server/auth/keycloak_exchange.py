@@ -7,6 +7,11 @@ from contextvars import ContextVar
 from dataclasses import dataclass
 from urllib.parse import urlsplit
 
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from cuga.backend.server.evidence_citations import CitationMap
+
 import httpx
 from fastapi import HTTPException, Request
 
@@ -25,6 +30,7 @@ class DelegationError(Exception):
 class Turn:
     handle: str
     active: bool = True
+    citations: "CitationMap | None" = None
 
 
 current_turn: ContextVar[Turn | None] = ContextVar("cuga_delegated_turn", default=None)
@@ -158,6 +164,7 @@ def trusted_registry_url(url):
 
 
 async def retry_headers(status, body, url, payload):
+    """Authorize a retry. The caller supplies its private copy of the outgoing payload."""
     if status != 401 or not delegation.enabled():
         return None
     try:
@@ -185,6 +192,25 @@ async def retry_headers(status, body, url, payload):
         raise DelegationError(401, "The evidence session has ended.")
     from cuga.backend.observability.metadata import traceparent
 
+    from cuga.backend.server.evidence_citations import CitationMap, citation_tool
+    from cuga.config import settings
+
+    tool = binding.get("tool")
+    if binding["profile"] == settings.observability.trace_evidence_profile and citation_tool(tool):
+        if turn.citations is None:
+            turn.citations = CitationMap(binding["profile"], binding["destination"])
+        if turn.citations.authority != binding["destination"]:
+            raise DelegationError(403, "Citation destination changed during this answer")
+        if tool in ("read_evidence", "read_document", "expand_evidence"):
+            try:
+                resolved = turn.citations.resolve_args(payload["args"])
+                if resolved:
+                    # Keep potentially large batches in the request body. The registry checks
+                    # this exact body hash and the original registration again before calling MCP.
+                    payload["args"] = {**payload["args"], **resolved}
+                    binding["request"] = delegation.fingerprint(payload)
+            except ValueError as exc:
+                raise DelegationError(400, "Invalid evidence citation for this answer") from exc
     credential = {"binding": binding, "token": token}
     if parent := traceparent():
         credential["traceparent"] = parent

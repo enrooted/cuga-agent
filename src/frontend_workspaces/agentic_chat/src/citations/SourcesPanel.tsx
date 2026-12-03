@@ -6,6 +6,7 @@
 import React from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { pageLabel, scopeLabel, type MessageSource } from './types';
+import { ContextPassage } from './ContextPassage';
 import './SourcesPanel.css';
 
 /** Split snippet into plain/mark segments for the retrieving-query terms.
@@ -98,6 +99,7 @@ export default function SourcesPanel({
               </span>
             </div>
             {s.section_path && <div className="cuga-sources-panel__section">{s.section_path}</div>}
+            {s.scope === "enrooted" ? <ContextPassage key={s.cite_id + String(s.n === activeN)} source={s} initialOpen={s.n === activeN} /> : <>
             <blockquote
               className={`cuga-sources-panel__snippet${expanded[s.n] ? ' is-expanded' : ''}`}
               onClick={() => setExpanded((e) => ({ ...e, [s.n]: !e[s.n] }))}
@@ -138,6 +140,7 @@ export default function SourcesPanel({
                 </button>
               )}
             </div>
+            </>}
           </div>
         ))}
       </div>

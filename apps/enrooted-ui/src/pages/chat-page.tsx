@@ -433,7 +433,7 @@ export function ChatPage() {
       const res = await api.getWorkspaceFile(node.path, threadId || undefined)
       if (!res.ok) return void toast.error(t("toast.fileLoadFailed"), { description: res.statusText })
       const data = await res.json()
-      setPreview({ name: node.name, content: data.content, onDownload: () => void downloadWorkspace(node.path, node.name) })
+      setPreview({ name: node.name, content: data.content, sources: data.sources, onDownload: () => void downloadWorkspace(node.path, node.name) })
     } catch (e) {
       toast.error(t("toast.fileLoadError"), { description: e instanceof Error ? e.message : i18n.t("chat:error.unknown") })
     }
@@ -796,7 +796,7 @@ export function ChatPage() {
         </Sheet>
       )}
 
-      <FilePreviewDialog preview={preview} onClose={closePreview} />
+      <FilePreviewDialog key={preview?.name ?? ""} preview={preview} onClose={closePreview} />
       <AlertDialog
         open={confirmRemoveAll}
         title={t("page.removeAll.title")}

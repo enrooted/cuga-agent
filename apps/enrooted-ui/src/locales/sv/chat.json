@@ -109,6 +109,23 @@
     "memorySaved_other": "{{count}} minnen sparades"
   },
   "sources": {
+    "passage": {
+      "open": "Läs textavsnittet",
+      "link": "Öppna i Enrooted Context",
+      "loading": "Läser in textavsnittet…",
+      "unavailable": "Textavsnittet är inte tillgängligt.",
+      "expired": "Hänvisningen har gått ut.",
+      "error": "Det gick inte att läsa in textavsnittet.",
+      "retry": "Försök igen",
+      "signIn": "Logga in igen för att öppna textavsnittet.",
+      "context": "Övrigt sammanhang",
+      "cited": "Citerat avsnitt",
+      "version": "Version",
+      "hit": "Sökträff",
+      "contextOrigin": "Söksammanhang",
+      "expansion": "Utökning",
+      "reading": "Läsning"
+    },
     "answerSources": "Svarets källor",
     "title": "Källor",
     "more": "+{{count}} till",

@@ -109,6 +109,23 @@
     "memorySaved_other": "{{count}} memories saved"
   },
   "sources": {
+    "passage": {
+      "open": "Read passage",
+      "link": "Open in Enrooted Context",
+      "loading": "Loading passage…",
+      "unavailable": "This passage is unavailable.",
+      "expired": "This citation has expired.",
+      "error": "Could not load the passage.",
+      "retry": "Try again",
+      "signIn": "Sign in again to open this passage.",
+      "context": "Additional context",
+      "cited": "Cited passage",
+      "version": "Version",
+      "hit": "Search hit",
+      "contextOrigin": "Search context",
+      "expansion": "Expansion",
+      "reading": "Reading"
+    },
     "answerSources": "Answer sources",
     "title": "Sources",
     "more": "+{{count}} more",

@@ -1,3 +1,4 @@
+import { CITE_CLICK_EVENT, injectCitations, MessageSources, SourcesPanel, type MessageSource } from "agentic_chat/Citations";
 import { ContentSkeleton } from "agentic_chat/LoadingState";
 import React, { useState, useEffect, useLayoutEffect, useCallback, useRef } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
@@ -62,6 +63,28 @@ import type { SessionAttachmentSnapshot } from "./knowledge/useSessionKnowledgeA
 import "./ChatLanding.css";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
+
+function ReportPreview({ content, sources }: { content: string; sources: MessageSource[] }) {
+  const panel = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState<number | null>(null);
+  useEffect(() => {
+    const node = panel.current;
+    const select = (event: Event) => {
+      event.stopPropagation();
+      const n = (event as CustomEvent<{ n: number }>).detail.n;
+      if (sources.some(source => source.n === n)) setActive(n);
+    };
+    node?.addEventListener(CITE_CLICK_EVENT, select);
+    return () => node?.removeEventListener(CITE_CLICK_EVENT, select);
+  }, [sources]);
+  return (
+    <div ref={panel}>
+      <Markdown>{injectCitations(content, sources)}</Markdown>
+      <MessageSources sources={sources} onOpen={setActive} />
+      {active !== null && <SourcesPanel sources={sources} activeN={active} onClose={() => setActive(null)} />}
+    </div>
+  );
+}
 
 interface ConversationThread {
   thread_id: string;
@@ -512,7 +535,7 @@ export function ChatLanding() {
   const [workspaceExpandedDirs, setWorkspaceExpandedDirs] = useState<Set<string>>(() => new Set());
   const workspaceTreeDirPathsPrevRef = useRef<Set<string>>(new Set());
   const [workspaceTreeLoading, setWorkspaceTreeLoading] = useState(true);
-  const [fileModal, setFileModal] = useState<{ path: string; content: string; name: string } | null>(null);
+  const [fileModal, setFileModal] = useState<{ path: string; content: string; name: string; sources?: MessageSource[] } | null>(null);
   const [knowledgePreviewModal, setKnowledgePreviewModal] = useState<KnowledgePreviewModalState | null>(null);
   const [skills, setSkills] = useState<SkillInfo[]>([]);
   const [skillsLoading, setSkillsLoading] = useState(true);
@@ -1148,7 +1171,7 @@ export function ChatLanding() {
       const res = await api.getWorkspaceFile(node.path, effectiveChatThreadId || undefined, effectiveChatAgentId);
       if (res.ok) {
         const data = await res.json();
-        setFileModal({ path: node.path, content: data.content, name: node.name });
+        setFileModal({ path: node.path, content: data.content, name: node.name, sources: data.sources });
       } else {
         addToast("error", "Failed to load file", res.statusText);
       }
@@ -2155,11 +2178,11 @@ export function ChatLanding() {
         <ModalBody hasScrollingContent className="chat-landing-file-modal-body">
           {fileModal && (
             <div className="chat-landing-file-modal-markdown">
-              <Markdown>
+              {fileModal.sources?.length ? <ReportPreview key={fileModal.path} content={fileModal.content} sources={fileModal.sources} /> : <Markdown>
                 {fileModal.name.toLowerCase().endsWith(".md")
                   ? fileModal.content
                   : `\`\`\`\n${fileModal.content}\n\`\`\``}
-              </Markdown>
+              </Markdown>}
             </div>
           )}
         </ModalBody>

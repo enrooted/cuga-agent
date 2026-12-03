@@ -323,3 +323,13 @@
 :root:not(.dark) :is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"], [data-slot="native-select"]) {
     background-color: color-mix(in srgb, var(--card) 78%, transparent);
 }
+
+.cuga-context-passage button,
+.cuga-context-passage a {
+  color: var(--color-link);
+  text-decoration: underline;
+}
+.cuga-context-passage mark {
+  background: var(--color-primary);
+  color: var(--color-primary-foreground);
+}

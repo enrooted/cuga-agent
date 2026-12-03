@@ -85,7 +85,7 @@ export function Markdown({
         return <FencedCode code={text} language={language} size={size} />
       },
       a: ({ href, children }) => (
-        <a href={href} target="_blank" rel="noopener noreferrer" className="text-link underline underline-offset-4 hover:decoration-2">
+        <a href={sources?.some(s => s.scope === "enrooted") ? undefined : href} target="_blank" rel="noopener noreferrer" className="text-link underline underline-offset-4 hover:decoration-2">
           {children}
         </a>
       ),
@@ -106,6 +106,7 @@ export function Markdown({
       "cuga-cite": ({ n }: { n?: string }) => {
         const num = Number(n)
         const source = sources?.find((s) => s.n === num)
+        if (!source) return <span>[{num}]</span>
         return <CitationChip n={num} source={source} onOpen={() => onOpenCitation?.(num)} />
       },
     }),

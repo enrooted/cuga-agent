@@ -146,8 +146,9 @@ async def _post_registry_call(
         url, json=payload, headers=headers, timeout=timeout, **redirect_policy
     ) as response:
         status, text = response.status, await response.text()
+    retry_payload = dict(payload)
     try:
-        extra = await keycloak_exchange.retry_headers(status, text, url, payload)
+        extra = await keycloak_exchange.retry_headers(status, text, url, retry_payload)
         if not extra:
             extra = await gateway_tokens.retry_headers(status, text)
     except keycloak_exchange.DelegationError as e:
@@ -160,9 +161,12 @@ async def _post_registry_call(
         trace_lineage.unknown()
         return status, text
     async with session.post(
-        url, json=payload, headers={**headers, **extra}, timeout=timeout, **redirect_policy
+        url, json=retry_payload, headers={**headers, **extra}, timeout=timeout, **redirect_policy
     ) as response:
         body = await response.text()
+        if turn and not turn.active:
+            return 401, "The evidence session has ended."
+        delegation_header = keycloak_exchange.delegation.HEADER
         if trace_lineage.current.get() is not None:
             delegation = keycloak_exchange.delegation
             try:
@@ -177,6 +181,19 @@ async def _post_registry_call(
                 )
             except (KeyError, TypeError, ValueError):
                 trace_lineage.unknown()
+        if turn and turn.active and turn.citations and response.status == 200 and delegation_header in extra:
+            from cuga.backend.server.evidence_citations import citation_tool
+
+            try:
+                signed = keycloak_exchange.delegation.unseal(extra[delegation_header])["binding"]
+                if (
+                    signed["profile"] == turn.citations.profile
+                    and signed["destination"] == turn.citations.authority
+                    and citation_tool(signed.get("tool"))
+                ):
+                    body = turn.citations.project(body, signed["tool"])
+            except (TypeError, KeyError, ValueError, RecursionError):
+                return 502, "Invalid evidence response"
         return response.status, body
 
 
