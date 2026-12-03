@@ -37,13 +37,39 @@ if [ "$browser_test" = true ] && [ -z "${CUGA_TEST_CHAT_URL:-}" ]; then
 fi
 
 prefix=${IMAGE_PREFIX:-quay.io/enrooted}
-api=${prefix%/}/cuga-api:$tag
-ui=${prefix%/}/cuga-ui:$tag
+prefix=${prefix%/}
+api=$prefix/cuga-api:$tag
+ui=$prefix/cuga-ui:$tag
+source_url=https://github.com/enrooted/cuga-agent
+revision=$(git rev-parse --verify HEAD)
+version=$(git rev-parse --short=12 "$revision")
+changes=$(git status --porcelain --untracked-files=normal)
+if [ "$prefix" = quay.io/enrooted ] && [ "$tag" = "$native_tag" ]; then
+    if [ -n "$changes" ]; then
+        echo "Publishing $tag requires a clean checkout. Use --tag for a worktree build." >&2
+        exit 1
+    fi
+    published_revision=$(curl --fail --silent --show-error --max-time 30 --retry 2 \
+        -H 'Accept: application/vnd.github.sha' "https://api.github.com/repos/enrooted/cuga-agent/commits/$revision") || {
+        echo "Could not verify $revision on $source_url. Check that the commit is pushed and GitHub is reachable." >&2
+        exit 1
+    }
+    [ "$published_revision" = "$revision" ] || { echo "GitHub returned a different revision." >&2; exit 1; }
+elif [ -n "$changes" ]; then
+    version=$version-dirty
+fi
+
+build_image() {
+    podman build --platform "linux/$arch" --pull=always \
+        --label "org.opencontainers.image.source=$source_url" \
+        --label "org.opencontainers.image.revision=$revision" --label "vcs-ref=$revision" \
+        --label "org.opencontainers.image.version=$version" --label "version=$version" "$@"
+}
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-printf 'Building %s and %s for linux/%s\n' "$api" "$ui" "$arch"
-podman build --platform "linux/$arch" --pull=always --iidfile "$work/api" -t "$api" -f deployment/enrooted/Containerfile.api .
-podman build --platform "linux/$arch" --pull=always --iidfile "$work/ui" -t "$ui" \
+printf 'Building %s and %s for linux/%s from %s\n' "$api" "$ui" "$arch" "$version"
+build_image --iidfile "$work/api" -t "$api" -f deployment/enrooted/Containerfile.api .
+build_image --iidfile "$work/ui" -t "$ui" \
     --ignorefile apps/enrooted-ui/Containerfile.containerignore -f apps/enrooted-ui/Containerfile .
 api_id=$(cat "$work/api")
 ui_id=$(cat "$work/ui")
