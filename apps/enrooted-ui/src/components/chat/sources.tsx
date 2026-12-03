@@ -9,6 +9,8 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { highlightSegments, pageLabel, scopeLabel, type MessageSource } from "@/lib/citations"
 import { cn } from "@/lib/utils"
 
+import { ContextPassage, type PassageLabels } from "./context-passage"
+
 const MAX_VISIBLE = 8
 
 /** Row of source cards under an answer (Carbon UI: MessageSources). */
@@ -18,12 +20,11 @@ export function MessageSources({ sources, onOpen }: { sources: MessageSource[]; 
   const visible = sources.slice(0, MAX_VISIBLE)
   const hidden = sources.length - visible.length
   return (
-    <div className="flex flex-wrap items-center gap-1.5" role="list" aria-label={t("sources.answerSources")}>
+    <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t("sources.answerSources")}>
       <span className="text-xs font-medium text-muted-foreground">{t("sources.title")}</span>
       {visible.map((s) => (
         <Button
           key={s.n}
-          role="listitem"
           variant="outline"
           size="xs"
           onClick={() => onOpen(s.n)}
@@ -34,13 +35,13 @@ export function MessageSources({ sources, onOpen }: { sources: MessageSource[]; 
             {s.n}
           </Badge>
           <span className="truncate" dir="auto">
-            {s.filename}
+            {s.filename}{s.scope === "enrooted" && s.section_path ? " — " + s.section_path.split(" › ").slice(-1)[0] : ""}
           </span>
           {pageLabel(s) && <span className="text-muted-foreground">{pageLabel(s)}</span>}
         </Button>
       ))}
       {hidden > 0 && (
-        <Button variant="outline" size="xs" onClick={() => onOpen(visible.length + 1)}>
+        <Button variant="outline" size="xs" onClick={() => onOpen(sources[visible.length].n)}>
           {t("sources.more", { count: hidden })}
         </Button>
       )}
@@ -109,6 +110,10 @@ export function SourcesSheet({
                 {pageLabel(s) ? ` · ${pageLabel(s)}` : ""}
               </span>
               {s.section_path && <span className="text-xs text-muted-foreground">{s.section_path}</span>}
+              {s.scope === "enrooted" ? (open && <ContextPassage
+                key={s.cite_id + String(s.n === activeN)} source={s} initialOpen={s.n === activeN}
+                labels={t("sources.passage", { returnObjects: true }) as PassageLabels}
+              />) : <>
               <blockquote
                 className={cn(
                   "cursor-pointer border-l-2 pl-3 text-xs leading-relaxed text-muted-foreground",
@@ -165,6 +170,7 @@ export function SourcesSheet({
                   <ArrowUpRightIcon data-icon="inline-end" />
                 </Button>
               </div>
+              </>}
             </div>
           ))}
         </div>
