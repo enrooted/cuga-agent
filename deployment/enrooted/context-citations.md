@@ -8,6 +8,29 @@ Use the [signed-in user connector](README.md) with the Enrooted Context release 
 
 Each open exchanges the signed-in user's credentials and asks MCP to read the passage again. An expired citation can retain its document link. Revoked or unavailable evidence yields an unavailable state. A service failure offers a retry. The saved source map contains references and display metadata. The passage shown in the panel comes from the current authorized read.
 
+## What the model receives
+
+A trusted evidence tool returns the passage text, document name, headings, pages, how the passage was found, completeness, the bracketed citation number and the alias for follow-up calls. Read and search results retain information about empty searches, omissions, unavailable items and how to continue a document read. The server keeps the identifiers needed to reopen the exact source.
+
+In the function-calling loop, a result already present in the conversation appears under Available Variables with just its name and type. Each researcher receives the text on its first appearance in that researcher's conversation. If a later result contains the same excerpt, its `text_from` points to the earlier citation. A different excerpt of the same chunk still carries its own text. CUGA supplies citation instructions once in the system prompt after the connector returns evidence.
+
+### Live comparison for issue #25
+
+The isolated Context demo ran the two Swedish AI Act questions on the same 775 indexed chunks with Qwen3.8-27B-NVFP4. The baseline runtime files matched fork commit `a41bc1af`. The two patched runs used the same code. Counts come from the model's reported input usage in MLflow, with trace content disabled. The mean excludes the first call, which precedes evidence retrieval.
+
+| Question | Build | Model calls | Mean input after retrieval | Final call input | Total input | Expected facts | Citations opened |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Credit risk | Baseline | 3 | 14,633 | 16,236 | 31,534 | 5/5 | 9/9 |
+| Credit risk | Patched, first run | 11 | 11,315 | 15,278 | 115,415 | 5/5 | 6/6 |
+| Credit risk | Patched, repeat | 6 | 8,307 | 10,794 | 43,802 | 5/5 | 6/6 |
+| Bank's internal RAG agent | Baseline | 6 | 27,313 | 40,991 | 138,822 | 3/3 | 13/13 |
+| Bank's internal RAG agent | Patched, first run | 7 | 12,040 | 15,789 | 74,499 | 3/3 | 16/16 |
+| Bank's internal RAG agent | Patched, repeat | 7 | 12,945 | 16,946 | 79,926 | 3/3 | 20/20 |
+
+Both patched runs included the lower ceiling for SMEs. The credit-risk question used more tokens overall because the agent made more calls. To repeat the measurement, run `./demo/cuga/demo.sh check` in the Context checkout with tracing enabled, then compare the `gen_ai.usage.input_tokens` values on the `cuga.model` spans for each question.
+
+The patched Deep Research supervisor delegated four tasks. The demo verified all seven final-report evidence references against the original chunk digests and opened all five chat citations as the signed-in user. The baseline research run was stopped after the two AI Act questions, so the table covers the single-agent comparisons.
+
 ## Agent instructions for the Context demo
 
 Replace the existing evidence-ID and Sources-list instructions in `demo/cuga/agent*.json` in the Context repository. Keep the existing rules about evidence quality and access.
