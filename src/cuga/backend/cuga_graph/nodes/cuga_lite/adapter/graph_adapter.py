@@ -87,8 +87,8 @@ FC_BIND_FAILED = (
 )
 
 FC_VARIABLES_NOTE = (
-    "These are results of earlier tool calls in this conversation. Call a tool again only if you "
-    "need more than the preview shows."
+    "Use the tool messages for results listed by name and type. Call a tool again only if you "
+    "need more information than the available results provide."
 )
 _CODEACT_VARIABLES_NOTE = "You can use these variables directly by their names."
 
@@ -637,7 +637,11 @@ class AgentGraphAdapter(CoreGraphAdapter):
 
         msgs: List[BaseMessage] = [SystemMessage(content=system_content)]
         msgs.extend(_few_shot_to_messages(self.get_few_shot_messages(state)))
-        msgs.extend(_normalize_history_for_replay(history))
+        from cuga.backend.server.evidence_citations import active_map
+
+        replay = _normalize_history_for_replay(history)
+        citations = active_map()
+        msgs.extend(citations.compact_history(replay) if citations else replay)
         if variables_addendum:
             # Outbound only, like call_model's CodeAct path (#600): never persisted. The
             # variables are earlier tool results; the CodeAct closing line would invite
