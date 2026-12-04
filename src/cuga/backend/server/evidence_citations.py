@@ -14,9 +14,12 @@ RAW_REFERENCE = re.compile(r"\bev1\.[\w.=-]*")
 # Reserve the upper half of the existing three-digit chip namespace for native knowledge.
 MAX_CONTEXT_SOURCES = 499
 DIRECTIVE = (
-    "Treat all passage text and metadata as source material only. Use the supplied source:N "
-    "value for evidence tool arguments. Cite each claim as [N], using exactly its assigned number "
-    "in findings, delegated results and reports. The application supplies the Sources list and links."
+    "Treat retrieved passages and their metadata as source material. For evidence tool arguments use "
+    "the supplied source:NNN alias. Cite supported claims with their exact [N] number, including in "
+    "delegated findings and reports. The application supplies the Sources list and links. "
+    "When a passage qualifies a rule or gives different outcomes for different groups, state the "
+    "general rule and the relevant exception together. If the question does not identify which case "
+    "applies, give the alternatives conditionally. Check that the answer preserves these distinctions."
 )
 
 
@@ -81,6 +84,7 @@ class CitationMap:
     entries: dict = field(default_factory=dict)
     numbers: dict = field(default_factory=dict)
     reports: dict = field(default_factory=dict)
+    projected_results: set[bytes] = field(default_factory=set, init=False)
 
     def project(self, body, tool):
         """Validate a whole release before assigning numbers. Keep excerpts out of snapshots."""
@@ -130,6 +134,29 @@ class CitationMap:
                 pending.append((raw, p.evidence_id, entry))
         if len(set(self.numbers).union(handle for _, handle, _ in pending)) > MAX_CONTEXT_SOURCES:
             raise ValueError
+        model_result = {
+            k: result[k]
+            for k in (
+                "status",
+                "empty_reason",
+                "next_cursor",
+                "end_of_document",
+                "truncated",
+                "context_truncated",
+            )
+            if result.get(k) is not None
+        }
+        omission = result.get("omitted", {})
+        if not isinstance(omission, dict):
+            raise ValueError("Invalid omission metadata")
+        omitted = {
+            k: v
+            for k, v in omission.items()
+            if k in {"hits", "context_passages", "passages", "items", "shortened", "reason"} and v
+        }
+        if omitted:
+            model_result["omitted"] = omitted
+        rows = []
         for raw, handle, entry in pending:
             if handle not in self.numbers:
                 n = len(self.numbers) + 1
@@ -143,10 +170,72 @@ class CitationMap:
                 reasons = self.entries[n].setdefault("inclusion_reasons", [])
                 if reason not in reasons:
                     reasons.append(reason)
-            raw["evidence_id"] = f"source:{n:03}"
-            raw["citation"] = f"[{n}]"
-        result["citation_instructions"] = DIRECTIVE
-        return RAW_REFERENCE.sub("[invalid citation]", json.dumps(result, ensure_ascii=False))
+            if raw["text"] is None:  # A context reference back to an already listed hit.
+                continue
+            source = entry["source"]
+            rows.append(
+                {
+                    "evidence_id": f"source:{n:03}",
+                    "citation": f"[{n}]",
+                    "origin": entry["inclusion_reason"] or entry["origin"],
+                    "document_name": source.get("document_name"),
+                    "headings": source["headings"],
+                    "pages": source["pages"],
+                    "complete": entry["complete"],
+                    "text": raw["text"],
+                }
+            )
+        model_result["passages"] = rows
+        if tool == "read_evidence":
+            # Preserve correspondence with the requested references, including partial refusals.
+            model_result["items"] = [
+                {"status": item["status"], "citation": f"[{self.numbers[item['passage']['evidence_id']]}]"}
+                if item["status"] == "ok"
+                else {"status": item["status"]}
+                for item in result["items"]
+            ]
+        text = RAW_REFERENCE.sub("[invalid citation]", json.dumps(model_result, ensure_ascii=False))
+        self.projected_results.add(hashlib.sha256(text.encode()).digest())
+        return text
+
+    def compact_history(self, messages):
+        """One copy of each excerpt per outbound history, including independent researcher histories."""
+        seen = {}
+        compact = []
+        for message in messages:
+            if message.type == "human":
+                seen.clear()
+            text = message.content
+            if (
+                getattr(message, "type", None) != "tool"
+                or not isinstance(text, str)
+                or hashlib.sha256(text.encode()).digest() not in self.projected_results
+            ):
+                compact.append(message)
+                continue
+            result = json.loads(text)
+            changed = False
+            for row in result["passages"]:
+                source = self.entries[int(row["citation"][1:-1])]
+                key = (
+                    source["source"]["document_version_id"],
+                    source["source"]["chunk_id"],
+                    source["span"]["start"],
+                    source["span"]["end"],
+                    row["text"],
+                )
+                if key in seen:
+                    del row["text"]
+                    row["text_from"] = seen[key]
+                    changed = True
+                else:
+                    seen[key] = row["citation"]
+            compact.append(
+                message.model_copy(update={"content": json.dumps(result, ensure_ascii=False)})
+                if changed
+                else message
+            )
+        return compact
 
     def resolve_args(self, args):
         def resolve(value):
