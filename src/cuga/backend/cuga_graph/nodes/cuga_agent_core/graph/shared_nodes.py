@@ -56,6 +56,16 @@ TOOL_BUDGET_EXHAUSTED_INSTRUCTION = (
 )
 
 
+def _variables_note(manager, visible_results, settings):
+    if manager is None or not (names := manager.get_variable_names()):
+        return ""
+    summary = manager.get_variables_summary(variable_names=names, names_and_types_only=visible_results)
+    summary = truncate_text_for_context(
+        summary, settings.advanced_features.variables_summary_max_length, label="Variables summary"
+    )
+    return f"\n\n## Available Variables\n\n{summary}\n\nYou can use these variables directly by their names."
+
+
 def create_call_model_node(
     adapter: CoreGraphAdapter,
     base_model: Any,
@@ -88,23 +98,20 @@ def create_call_model_node(
         base_prompt: str = getattr(state, "prepared_prompt", "") or ""
         system_content: str = adapter.prepare_system_content(state, configurable, base_prompt)
 
+        from cuga.backend.server.evidence_citations import DIRECTIVE, active_map
+
+        citations = active_map()
+        if citations and citations.projected_results:
+            system_content += f"\n\n## Using cited evidence\n{DIRECTIVE}"
+
         # ── Variables summary (count toward context before summarization) ──
         var_manager = adapter.get_variable_manager(state)
-        variables_summary_text: Optional[str] = None
-        variables_addendum = ""
-        if var_manager is not None:
-            existing_var_names = var_manager.get_variable_names()
-            if existing_var_names:
-                variables_summary_text = var_manager.get_variables_summary(variable_names=existing_var_names)
-                variables_summary_text = truncate_text_for_context(
-                    variables_summary_text,
-                    settings.advanced_features.variables_summary_max_length,
-                    label="Variables summary",
-                )
-                variables_addendum = (
-                    f"\n\n## Available Variables\n\n{variables_summary_text}"
-                    f"\n\nYou can use these variables directly by their names."
-                )
+        from cuga.backend.cuga_graph.nodes.cuga_lite.adapter.fc_actions import visible_result_variables
+
+        history = adapter.get_messages(state) or []
+        visible_vars = visible_result_variables(history, var_manager)
+
+        variables_addendum = _variables_note(var_manager, visible_vars, settings)
 
         # ── Playbook guidance (first call only) ────────────────────────────
         metadata = adapter.get_metadata(state)
@@ -125,7 +132,7 @@ def create_call_model_node(
 
         # ── Context summarisation ──────────────────────────────────────────
         effective_messages = await apply_context_summarization(
-            adapter.get_messages(state) or [],
+            history,
             active_model,
             system_prompt=summarization_system_prompt,
             tools=None,
@@ -135,6 +142,11 @@ def create_call_model_node(
             variable_creation_order=getattr(state, "variable_creation_order", None),
             message_list_name=adapter.messages_key,
         )
+
+        if visible_vars and effective_messages != history:
+            variables_addendum = _variables_note(
+                var_manager, visible_result_variables(effective_messages, var_manager), settings
+            )
 
         # ── Build messages_for_model: [system] + few-shot + conversation ───
         messages_for_model: list = [{"role": "system", "content": system_content}]
@@ -181,7 +193,7 @@ def create_call_model_node(
                 # which are guarded to fire once per conversation/task — this one has no
                 # such guard, so it is the only addendum that accumulates.
                 outbound_content = content
-                if variables_summary_text and is_last:
+                if variables_addendum and is_last:
                     outbound_content = content + variables_addendum
 
                 modified_messages.append(msg.model_copy(update={"content": content}) if modified else msg)

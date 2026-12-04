@@ -205,3 +205,72 @@ def test_open_preserves_only_authorized_span_and_exact_link():
     ):
         with pytest.raises(ValueError):
             open_row(**bad)
+
+
+def test_model_projection_keeps_passages_and_followup_controls():
+    book = citations.CitationMap("enrooted", "authority")
+    search = dict(result("search_evidence"), run_id="run_foo", pipeline_version=42, context_truncated=True)
+    view = json.loads(book.project(json.dumps(search), "search_evidence"))
+    assert view["context_truncated"] and len(view["passages"]) == 2
+    assert view["passages"][0] == {
+        "evidence_id": "source:001",
+        "citation": "[1]",
+        "origin": "hit",
+        "document_name": "<Handbook>.pdf",
+        "headings": ["Terms", "Notice"],
+        "pages": [2],
+        "complete": False,
+        "text": "😀å",
+    }
+    for field in ("document_id", "chunk_id", "document_version_id", "run_id", "pipeline_version"):
+        assert field not in json.dumps(view)
+    assert book.entries[1]["source"]["chunk_id"] == "chunk_a"
+    read = json.loads(book.project(json.dumps(result("read_evidence")), "read_evidence"))
+    assert read["items"] == [{"status": "ok", "citation": "[1]"}, {"status": "unavailable"}]
+    doc = dict(result("read_document"), next_cursor="rd1.cursor", end_of_document=False)
+    view = json.loads(book.project(json.dumps(doc), "read_document"))
+    assert view["next_cursor"] == "rd1.cursor" and not view["end_of_document"]
+    empty = dict(status="empty", empty_reason="below_min_score", hits=[], context=None)
+    assert json.loads(book.project(json.dumps(empty), "search_handbook"))["empty_reason"] == "below_min_score"
+
+
+def test_repeated_passage_is_compacted_only_in_the_current_researchers_history():
+    from langchain_core.messages import HumanMessage, ToolMessage
+
+    book = citations.CitationMap("enrooted", "authority")
+
+    def message(tool, data):
+        return ToolMessage(content=book.project(json.dumps(data), tool), tool_call_id=tool)
+
+    first = message("read_document", result("read_document"))
+    repeat = message("expand_evidence", result("expand_evidence", 2))
+    other = ToolMessage(content='{"passages": [{"text": "foreign"}]}', tool_call_id="other")
+    out = book.compact_history([first, other, repeat])
+    assert out[:2] == [first, other]
+    row = json.loads(out[2].content)["passages"][0]
+    assert row["citation"] == "[2]" and row["text_from"] == "[1]" and "text" not in row
+    assert book.compact_history([repeat]) == [repeat]
+    assert book.compact_history([first, HumanMessage(content="again"), repeat])[-1] == repeat
+    assert "😀å" in repeat.content
+
+
+def test_variables_keep_previews_for_results_missing_from_history_or_edited():
+    from langchain_core.messages import BaseMessage, ToolMessage
+    from cuga.backend.cuga_graph.nodes.cuga_lite.adapter.fc_actions import visible_result_variables
+    from cuga.backend.cuga_graph.state.agent_state import VariablesManager
+
+    manager = VariablesManager()
+    value = {"text": "passage available from the tool message"}
+    manager.add_variable(value, name="tool_result_a")
+    manager.add_variable("still needed", name="custom")
+    visible = ToolMessage(content=json.dumps(value), tool_call_id="a")
+    restored = BaseMessage(type="tool", content=visible.content)
+    for msg in (visible, restored):
+        summary = manager.get_variables_summary(names_and_types_only=visible_result_variables([msg], manager))
+        assert "## tool_result_a\n- Type: dict" in summary and value["text"] not in summary
+        assert "still needed" in summary
+    assert value["text"] in manager.get_variables_summary(
+        names_and_types_only=visible_result_variables([], manager)
+    )
+    manager.add_variable("changed after the call", name="tool_result_a")
+    assert not visible_result_variables([visible], manager)

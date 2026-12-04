@@ -12,6 +12,7 @@ behaves exactly as before — dict-serialised CodeAct turns and the sandbox.
 
 from __future__ import annotations
 
+import json
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -144,6 +145,70 @@ async def test_single_hop_tool_call_round_trip():
     assert _last_tool_message(second).tool_call_id == "call_1", "the ToolMessage must be replayed with its id"
     assert "native function-calling" in result["prepared_prompt"]
     assert "```python" not in result["prepared_prompt"], "the CodeAct prompt must not be rendered in FC mode"
+
+
+@pytest.mark.asyncio
+async def test_tool_passage_appears_once_in_the_outbound_prompt():
+    async def lookup() -> dict:
+        """Retrieve a passage."""
+        return {"text": "a distinctive passage from the tool"}
+
+    tool = StructuredTool.from_function(coroutine=lookup, name="lookup", description="Look up a passage")
+    model = _ScriptedModel(
+        [AIMessage(content="", tool_calls=[_tc("lookup", {}, "c1")]), AIMessage(content="Done.")]
+    )
+    result = await _run(model, _config("fc-passage", cuga_lite_execution_mode="function_calling"), tool)
+    outbound = model.seen[-1]
+    assert sum(msg.content.count("a distinctive passage from the tool") for msg in outbound) == 1
+    question = next(msg.content for msg in outbound if msg.type == "human")
+    assert "## tool_result_c1\n- Type: dict" in question
+    assert "Available Variables" not in result["chat_messages"][0].content
+
+
+@pytest.mark.asyncio
+async def test_repeated_mapped_passages_share_text_and_one_system_instruction(monkeypatch):
+    from cuga.backend.server import evidence_citations
+
+    book = evidence_citations.CitationMap("test", "authority")
+    monkeypatch.setattr(evidence_citations, "active_map", lambda: book)
+    text = "A passage about a general rule and its exception."
+    source = {
+        "document_id": "doc",
+        "document_version_id": "v",
+        "chunk_id": "chunk",
+        "role": "chunk",
+        "ordinal": 0,
+        "pages": [2],
+        "headings": [],
+    }
+
+    async def lookup(index: int) -> dict:
+        """Retrieve an authenticated test passage."""
+        passage = {
+            "source": source,
+            "text": text,
+            "evidence_id": f"ev1.test.release{index}",
+            "complete": True,
+            "span": {"start": 0, "end": len(text)},
+            "text_chars": len(text),
+        }
+        return json.loads(book.project(json.dumps({"passages": [passage]}), "read_document"))
+
+    tool = StructuredTool.from_function(coroutine=lookup, name="lookup", description="Look up a passage")
+    model = _ScriptedModel(
+        [
+            AIMessage(content="", tool_calls=[_tc("lookup", {"index": 1}, "c1")]),
+            AIMessage(content="", tool_calls=[_tc("lookup", {"index": 2}, "c2")]),
+            AIMessage(content="Done."),
+        ]
+    )
+    await _run(model, _config("fc-mapped", cuga_lite_execution_mode="function_calling"), tool)
+    final = model.seen[-1]
+    assert evidence_citations.DIRECTIVE not in model.seen[0][0].content
+    assert isinstance(final[0], SystemMessage) and evidence_citations.DIRECTIVE in final[0].content
+    assert sum(msg.content.count(evidence_citations.DIRECTIVE) for msg in final) == 1
+    assert sum(msg.content.count(text) for msg in final) == 1
+    assert json.loads(_last_tool_message(final).content)["passages"][0]["text_from"] == "[1]"
 
 
 @pytest.mark.asyncio
@@ -394,6 +459,7 @@ async def test_a_large_result_is_truncated_in_the_reply_but_kept_whole_as_a_vari
     def after(messages):
         reply = _last_tool_message(messages)
         assert reply.content == "x" * limit + TRUNCATION_MARKER.format(limit=limit)
+        assert all("xxx" not in msg.content for msg in messages if msg.type == "human")
         return AIMessage(content="Got it.")
 
     model = _ScriptedModel([AIMessage(content="", tool_calls=[_tc("dump", {}, "c1")]), after])

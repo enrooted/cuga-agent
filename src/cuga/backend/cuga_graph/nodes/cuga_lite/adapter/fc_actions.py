@@ -34,6 +34,7 @@ What keeps the tool side identical to a direct call:
 
 from __future__ import annotations
 
+import hashlib
 import json
 import keyword
 import math
@@ -106,6 +107,35 @@ def _stringify(result: Any) -> str:
         return json.dumps(result, ensure_ascii=False, default=str)
     except Exception:
         return str(result)
+
+
+def visible_result_variables(messages, manager) -> set[str]:
+    """Only omit a preview when the current variable value is present in the retained history."""
+    contents = {
+        msg.content
+        for msg in messages
+        if getattr(msg, "type", None) == "tool" and isinstance(msg.content, str)
+    }
+    if not contents or manager is None:
+        return set()
+    trimmed = {
+        (msg.response_metadata["cuga_result_variable"], msg.response_metadata["cuga_result_digest"])
+        for msg in messages
+        if getattr(msg, "type", None) == "tool"
+        and isinstance(msg.response_metadata.get("cuga_result_variable"), str)
+        and isinstance(msg.response_metadata.get("cuga_result_digest"), str)
+    }
+    visible = set()
+    for name in manager.get_variable_names():
+        if name.startswith(RESULT_VAR_PREFIX):
+            value = _stringify(manager.get_variable(name))
+            if value in contents or (trimmed and (name, _result_digest(value)) in trimmed):
+                visible.add(name)
+    return visible
+
+
+def _result_digest(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8", errors="surrogatepass")).hexdigest()
 
 
 class _BatchOutputBudget:
@@ -388,7 +418,13 @@ def _reply_for(
     value = value_lookup[var] if var is not None and var in value_lookup else outcome.get("value")
     if var is not None and _is_listing(value):
         drop.append(var)
-    return ToolMessage(content=budget.take(_stringify(value)), tool_call_id=call_id, name=name)
+    full = _stringify(value)
+    content = budget.take(full)
+    metadata = {}
+    if var and content != full:
+        # Keep the outbound size limit even when variables are summarized alongside this reply.
+        metadata = {"cuga_result_variable": var, "cuga_result_digest": _result_digest(full)}
+    return ToolMessage(content=content, tool_call_id=call_id, name=name, response_metadata=metadata)
 
 
 def _is_listing(value: Any) -> bool:
