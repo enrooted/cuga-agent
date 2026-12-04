@@ -295,6 +295,7 @@ class VariablesManager(object):
         last_n: Optional[int] = None,
         max_length: Optional[int] = 5000,
         preserve_order: bool = False,
+        names_and_types_only: set[str] | None = None,
     ) -> str:
         """
         Get a formatted summary of variables with their metadata.
@@ -365,6 +366,9 @@ class VariablesManager(object):
         # it (ordering is conveyed by position); the field itself is kept for
         # persistence and run forensics (to_dict, state dumps).
         for name, metadata in sorted_vars:
+            if names_and_types_only and name in names_and_types_only:
+                summary_lines.extend([f"## {name}", f"- Type: {metadata.type}", ""])
+                continue
             lines = [
                 f"## {name}",
                 f"- Type: {metadata.type}",
