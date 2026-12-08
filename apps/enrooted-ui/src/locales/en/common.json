@@ -47,6 +47,7 @@
     "signInFailedBody": "We couldn't sign you in. Try again, or contact your administrator if it keeps happening."
   },
   "nav": {
+    "main": "Main",
     "agent": "Agent: {{name}}",
     "switchAgent": "Switch agent",
     "supervisor": "Supervisor",
@@ -60,7 +61,8 @@
     "theme": "Theme",
     "themeLight": "Light",
     "themeDark": "Dark",
-    "themeSystem": "System"
+    "themeMixed": "Mixed",
+    "themeSuperDark": "Super dark"
   },
   "conversations": {
     "title": "Conversations",

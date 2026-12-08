@@ -2,334 +2,368 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-/* ── enrooted identity (grafisk identitet 2026-10-29v2) ────────────────────────
-   Fonts (TYP-1): Poppins 500/600 for headings, labels and buttons; Lato 400/700
-   (+ italic) for body text. Only these weights. The files are the brand originals,
-   bundled so the UI works without internet access. JetBrains Mono (code) isn't
-   bundled; the stack falls back to the system monospace font. */
+/* ── root ai design reference, revision 2 ─────────────────────────────────────
+   The theme blocks below are copied unchanged from the reference's
+   tokens/globals.css (the production tokens). Do not edit them here: update
+   the reference and copy them again. Every colour, radius, font and shadow in
+   a component comes from these variables; never hard-code a hex value.
+   Themes: Light (:root), Dark (.dark), Mixed (.mixed), Super dark (.super-dark).
+   In Mixed, the navy chrome is any element with data-chrome (header, nav rail,
+   conversation list and the mobile navigation Sheet). */
+
+/* Fonts, self-hosted so the UI works without internet access:
+   Poppins 500/600 for headings and the wordmark, Lato 400/700 for body and
+   interface text (buttons and navigation included), JetBrains Mono 400/500
+   for technical strings only (IDs, versions, commands, logs). */
 @font-face { font-family: "Poppins"; font-weight: 500; font-style: normal; font-display: swap; src: url("./assets/fonts/Poppins-Medium.ttf") format("truetype"); }
 @font-face { font-family: "Poppins"; font-weight: 600; font-style: normal; font-display: swap; src: url("./assets/fonts/Poppins-SemiBold.ttf") format("truetype"); }
 @font-face { font-family: "Lato"; font-weight: 400; font-style: normal; font-display: swap; src: url("./assets/fonts/Lato-Regular.ttf") format("truetype"); }
 @font-face { font-family: "Lato"; font-weight: 700; font-style: normal; font-display: swap; src: url("./assets/fonts/Lato-Bold.ttf") format("truetype"); }
 @font-face { font-family: "Lato"; font-weight: 400; font-style: italic; font-display: swap; src: url("./assets/fonts/Lato-Italic.ttf") format("truetype"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 400; font-style: normal; font-display: swap; src: url("@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 500; font-style: normal; font-display: swap; src: url("@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2") format("woff2"); }
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:is(.dark *, .super-dark *, .mixed [data-chrome] *));
+
+:root {
+  --background: #F4F6FA;
+  --foreground: #0D1835;
+  --card: #FFFFFF;
+  --card-foreground: #0D1835;
+  --popover: #FFFFFF;
+  --popover-foreground: #0D1835;
+  --primary: #00A0A8;
+  --primary-foreground: #0D1835;
+  --secondary: #E6E9F0;
+  --secondary-foreground: #0D1835;
+  --muted: #EBEEF4;
+  --muted-foreground: #3D4560;
+  --accent: #E0F8F9;
+  --accent-foreground: #0D1835;
+  --destructive: #C62828;
+  --destructive-foreground: #FFFFFF;
+  --border: #CFD3DD;
+  --input: #7A8090;
+  --ring: #00787E;
+  --chart-1: #00A0A8;
+  --chart-2: #16A34A;
+  --chart-3: #D95F00;
+  --chart-4: #3D4560;
+  --chart-5: #7A8090;
+  --sidebar: #FFFFFF;
+  --sidebar-foreground: #0D1835;
+  --sidebar-primary: #00A0A8;
+  --sidebar-primary-foreground: #0D1835;
+  --sidebar-accent: #E0F8F9;
+  --sidebar-accent-foreground: #0D1835;
+  --sidebar-border: #CFD3DD;
+  --sidebar-ring: #00787E;
+
+  /* extensions to the stock shadcn/ui set */
+  --primary-edge: #00787E;
+  --link: #00787E;
+  --success: #117A37;
+  --success-subtle: #E0F7E8;
+  --warning: #A84B00;
+  --warning-subtle: #FFEEDE;
+  --destructive-subtle: #FAEEEE;
+  --info: #00787E;
+  --info-subtle: #E0F8F9;
+  --logo-accent: #00A0A8;
+  --topbar: #FFFFFF;
+  --topbar-foreground: #0D1835;
+  --term: #0D1835;
+  --term-foreground: #FFFFFF;
+  --term-muted: #A8B2CA;
+  --term-border: #3D4560;
+  --overlay: rgba(13,24,53,.5);
+  --elevation-raised: 0 8px 24px rgba(13,24,53,.10);
+  --elevation-overlay: 0 24px 64px rgba(13,24,53,.24);
+  --radius: 0.5rem;
+}
+
+/* Dark, and the navy top bar and sidebar of Mixed (put data-chrome on <header>, <Sidebar> and the mobile navigation Sheet) */
+.dark,
+.mixed [data-chrome] {
+  --background: #0D1835;
+  --foreground: #FFFFFF;
+  --card: #13203F;
+  --card-foreground: #FFFFFF;
+  --popover: #182548;
+  --popover-foreground: #FFFFFF;
+  --primary: #00C2CB;
+  --primary-foreground: #0D1835;
+  --secondary: #243050;
+  --secondary-foreground: #FFFFFF;
+  --muted: #1B2745;
+  --muted-foreground: #A8B2CA;
+  --accent: #103753;
+  --accent-foreground: #FFFFFF;
+  --destructive: #FF6B6B;
+  --destructive-foreground: #0D1835;
+  --border: #3D4560;
+  --input: #7A8090;
+  --ring: #00C2CB;
+  --chart-1: #00C2CB;
+  --chart-2: #22C55E;
+  --chart-3: #FF7A00;
+  --chart-4: #A8B2CA;
+  --chart-5: #7A8090;
+  --sidebar: #0D1835;
+  --sidebar-foreground: #FFFFFF;
+  --sidebar-primary: #00C2CB;
+  --sidebar-primary-foreground: #0D1835;
+  --sidebar-accent: #0B304A;
+  --sidebar-accent-foreground: #FFFFFF;
+  --sidebar-border: #3D4560;
+  --sidebar-ring: #00C2CB;
+
+  /* extensions to the stock shadcn/ui set */
+  --primary-edge: #00C2CB;
+  --link: #00C2CB;
+  --success: #22C55E;
+  --success-subtle: #153A44;
+  --warning: #FF7A00;
+  --warning-subtle: #392E35;
+  --destructive-subtle: #392C46;
+  --info: #00C2CB;
+  --info-subtle: #103753;
+  --logo-accent: #00C2CB;
+  --topbar: #13203F;
+  --topbar-foreground: #FFFFFF;
+  --term: #0A1229;
+  --term-foreground: #FFFFFF;
+  --term-muted: #A8B2CA;
+  --term-border: #3D4560;
+  --overlay: rgba(4,8,20,.7);
+  --elevation-raised: 0 8px 24px rgba(0,0,0,.35);
+  --elevation-overlay: 0 24px 64px rgba(0,0,0,.5);
+}
+
+/* Mixed: Light, with a navy top bar and sidebar. Only these values differ from :root */
+.mixed {
+  --sidebar: #0D1835;
+  --sidebar-foreground: #FFFFFF;
+  --sidebar-primary: #00C2CB;
+  --sidebar-accent: #0B304A;
+  --sidebar-accent-foreground: #FFFFFF;
+  --sidebar-border: #3D4560;
+  --sidebar-ring: #00C2CB;
+  --topbar: #0D1835;
+  --topbar-foreground: #FFFFFF;
+}
+.mixed [data-chrome] {
+  --card: #0D1835;
+  --topbar: #0D1835;
+}
+
+/* Super dark: GitHub dark neutrals (@primer/primitives 11.10.0) with enrooted cyan, green and orange */
+.super-dark {
+  --background: #010409;
+  --foreground: #F0F6FC;
+  --card: #0D1117;
+  --card-foreground: #F0F6FC;
+  --popover: #151B23;
+  --popover-foreground: #F0F6FC;
+  --primary: #00C2CB;
+  --primary-foreground: #0D1835;
+  --secondary: #212830;
+  --secondary-foreground: #F0F6FC;
+  --muted: #151B23;
+  --muted-foreground: #9198A1;
+  --accent: #0B2A30;
+  --accent-foreground: #F0F6FC;
+  --destructive: #F85149;
+  --destructive-foreground: #0D1835;
+  --border: #2F353D;
+  --input: #656C76;
+  --ring: #00C2CB;
+  --chart-1: #00C2CB;
+  --chart-2: #22C55E;
+  --chart-3: #FF7A00;
+  --chart-4: #9198A1;
+  --chart-5: #656C76;
+  --sidebar: #010409;
+  --sidebar-foreground: #F0F6FC;
+  --sidebar-primary: #00C2CB;
+  --sidebar-primary-foreground: #0D1835;
+  --sidebar-accent: #011F24;
+  --sidebar-accent-foreground: #F0F6FC;
+  --sidebar-border: #2F353D;
+  --sidebar-ring: #00C2CB;
+
+  /* extensions to the stock shadcn/ui set */
+  --primary-edge: #00C2CB;
+  --link: #00C2CB;
+  --success: #22C55E;
+  --success-subtle: #102E22;
+  --warning: #FF7A00;
+  --warning-subtle: #342213;
+  --destructive-subtle: #331B1F;
+  --info: #00C2CB;
+  --info-subtle: #0B2A30;
+  --logo-accent: #00C2CB;
+  --topbar: #010409;
+  --topbar-foreground: #F0F6FC;
+  --term: #010409;
+  --term-foreground: #F0F6FC;
+  --term-muted: #9198A1;
+  --term-border: #3D444D;
+  --overlay: rgba(1,4,9,.78);
+  --elevation-raised: 0 8px 24px rgba(1,4,9,.6);
+  --elevation-overlay: 0 24px 64px rgba(1,4,9,.8);
+}
+.super-dark [data-sidebar="menu-button"][data-active="true"] {
+  color: var(--primary);
+}
+
 
 @theme inline {
-    --font-heading: Poppins, Montserrat, system-ui, sans-serif;
-    --font-sans: Lato, "Open Sans", Calibri, system-ui, sans-serif;
-    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-    --color-link: var(--link);
-    --color-accent-line: var(--accent-line);
-    --color-body: var(--body-text);
-    --color-status-ok: var(--status-ok);
-    --color-status-warn: var(--status-warn);
-    --color-on-accent: var(--on-accent);
-    /* error/warning *text*: orange is never a text colour (FARG-4), so the words
-       stay in the normal text colour and the orange goes on the surface/border/icon. */
-    --color-warn-text: var(--foreground);
-    --color-sidebar-ring: var(--sidebar-ring);
-    --color-sidebar-border: var(--sidebar-border);
-    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-    --color-sidebar-accent: var(--sidebar-accent);
-    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-    --color-sidebar-primary: var(--sidebar-primary);
-    --color-sidebar-foreground: var(--sidebar-foreground);
-    --color-sidebar: var(--sidebar);
-    --color-chart-5: var(--chart-5);
-    --color-chart-4: var(--chart-4);
-    --color-chart-3: var(--chart-3);
-    --color-chart-2: var(--chart-2);
-    --color-chart-1: var(--chart-1);
-    --color-ring: var(--ring);
-    --color-input: var(--input);
-    --color-border: var(--border);
-    --color-destructive: var(--destructive);
-    --color-accent-foreground: var(--accent-foreground);
-    --color-accent: var(--accent);
-    --color-muted-foreground: var(--muted-foreground);
-    --color-muted: var(--muted);
-    --color-secondary-foreground: var(--secondary-foreground);
-    --color-secondary: var(--secondary);
-    --color-primary-foreground: var(--primary-foreground);
-    --color-primary: var(--primary);
-    --color-popover-foreground: var(--popover-foreground);
-    --color-popover: var(--popover);
-    --color-card-foreground: var(--card-foreground);
-    --color-card: var(--card);
-    --color-foreground: var(--foreground);
-    --color-background: var(--background);
-    --radius-sm: calc(var(--radius) * 0.6);
-    --radius-md: calc(var(--radius) * 0.8);
-    --radius-lg: var(--radius);
-    --radius-xl: calc(var(--radius) * 1.4);
-    --radius-2xl: calc(var(--radius) * 1.8);
-    --radius-3xl: calc(var(--radius) * 2.2);
-    --radius-4xl: calc(var(--radius) * 2.6);
-}
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-primary-edge: var(--primary-edge);
+  --color-link: var(--link);
+  --color-success: var(--success);
+  --color-success-subtle: var(--success-subtle);
+  --color-warning: var(--warning);
+  --color-warning-subtle: var(--warning-subtle);
+  --color-destructive-subtle: var(--destructive-subtle);
+  --color-info: var(--info);
+  --color-info-subtle: var(--info-subtle);
+  --color-topbar: var(--topbar);
+  --color-topbar-foreground: var(--topbar-foreground);
+  --color-term: var(--term);
+  --color-term-foreground: var(--term-foreground);
+  --color-term-muted: var(--term-muted);
+  --color-term-border: var(--term-border);
+  --color-overlay: var(--overlay);
+  --color-logo-accent: var(--logo-accent);
 
-/* Palette (FARG-1): navy #0D1835, white, turquoise #00C2CB / dark #00A0A8 /
-   link #00787E, green #22C55E (OK), orange #FF7A00 (warning/error), light grey
-   #F4F6FA, navy 20 % #CFD3DD, navy 80 % #3D4560, secondary-on-dark #A8B2CA.
-   Light mode = the "vit" theme, dark mode = the "navy" theme (KON-3 pairs only).
-   Text on turquoise/green/orange surfaces is always navy, never white (KON-2).
-   Orange is a surface/border/icon colour only, never text (FARG-4), so
-   "destructive" components are restyled as orange surfaces with navy text. */
-:root {
-    --background: #FFFFFF;
-    --foreground: #0D1835;
-    --body-text: #3D4560;
-    --card: #FFFFFF;
-    --card-foreground: #0D1835;
-    --popover: #FFFFFF;
-    --popover-foreground: #0D1835;
-    --primary: #00C2CB;
-    --primary-foreground: #0D1835;
-    --on-accent: #0D1835;
-    --secondary: #F4F6FA;
-    --secondary-foreground: #0D1835;
-    --muted: #F4F6FA;
-    --muted-foreground: #5B6379;             /* secondary text: navy 68 % (derived; 6:1 on white) so it sits below body text */
-    --accent: rgba(0, 194, 203, 0.08);      /* hover tone (beslut I, not in the rule registry) */
-    --accent-foreground: #0D1835;
-    --destructive: #FF7A00;
-    --status-ok: #22C55E;
-    --status-warn: #FF7A00;
-    --border: #DFE3EB;                       /* hairlines: navy 14 % (derived). Controls keep navy 20 % below. */
-    --input: #CFD3DD;
-    --ring: #00787E;                         /* focus: turquoise link tone on light */
-    --link: #00787E;
-    --accent-line: #00A0A8;
-    --chart-1: #00C2CB;
-    --chart-2: #22C55E;
-    --chart-3: #FF7A00;
-    --chart-4: #3D4560;
-    --chart-5: #CFD3DD;
-    --radius: 0.5rem;                        /* 8 px buttons; rounded-xl ≈ 12 px cards (WEB-1) */
-    --sidebar: #F4F6FA;
-    --sidebar-foreground: #0D1835;
-    --sidebar-primary: #00C2CB;
-    --sidebar-primary-foreground: #0D1835;
-    --sidebar-accent: rgba(0, 194, 203, 0.08);
-    --sidebar-accent-foreground: #0D1835;
-    --sidebar-border: #DFE3EB;
-    --sidebar-ring: #00787E;
-}
+  --font-sans: "Lato", "Open Sans", Calibri, system-ui, sans-serif;
+  --font-heading: "Poppins", "Montserrat", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
 
-.dark {
-    --background: #0D1835;
-    --foreground: #FFFFFF;
-    --body-text: #FFFFFF;
-    --card: #0D1835;                         /* navy card on navy, edged in navy 80 % */
-    --card-foreground: #FFFFFF;
-    --popover: #0D1835;
-    --popover-foreground: #FFFFFF;
-    --primary: #00C2CB;
-    --primary-foreground: #0D1835;
-    --secondary: #1A2542;                    /* raised navy surface (derived, not in the rule registry) */
-    --secondary-foreground: #FFFFFF;
-    --muted: #1A2542;
-    --muted-foreground: #A8B2CA;
-    --accent: rgba(0, 194, 203, 0.12);
-    --accent-foreground: #FFFFFF;
-    --destructive: #FF7A00;
-    --border: #283357;                       /* hairlines: quieter than the navy 80 % kept for controls */
-    --input: #3D4560;
-    --ring: #00C2CB;
-    --link: #00C2CB;
-    --accent-line: #00C2CB;
-    --sidebar: #0D1835;
-    --sidebar-foreground: #FFFFFF;
-    --sidebar-primary: #00C2CB;
-    --sidebar-primary-foreground: #0D1835;
-    --sidebar-accent: rgba(0, 194, 203, 0.12);
-    --sidebar-accent-foreground: #FFFFFF;
-    --sidebar-border: #283357;
-    --sidebar-ring: #00C2CB;
-    color-scheme: dark;
+  --radius-sm: calc(var(--radius) - 4px);   /* 4px: checkbox, menu item */
+  --radius-md: calc(var(--radius) - 2px);   /* 6px: nav item, tooltip */
+  --radius-lg: var(--radius);               /* 8px: button, input, alert, popover */
+  --radius-xl: calc(var(--radius) + 4px);   /* 12px: card, dialog, sheet */
+
+  --shadow-raised: var(--elevation-raised);   /* popovers, menus, tooltips, toasts only */
+  --shadow-overlay: var(--elevation-overlay); /* dialogs and sheets only, over --overlay */
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
-  }
-  body {
-    @apply bg-background text-foreground antialiased;
-    text-rendering: optimizeLegibility;
-  }
-  /* Quiet, thin scrollbars that take the theme's colour. */
-  * {
-    scrollbar-width: thin;
-    scrollbar-color: color-mix(in srgb, var(--foreground) 18%, transparent) transparent;
-  }
-  ::selection {
-    background: color-mix(in srgb, var(--primary) 30%, transparent);
-  }
-  h1, h2, h3 {
-    letter-spacing: -0.011em;
+    @apply border-border;
   }
   html {
     @apply font-sans;
   }
-  /* Poppins for headings and UI labels (TYP-1: H1–H3, etikett): shadcn Buttons,
-     tabs, labels, titles, badges. Raw <button>s that wrap content (trace rows,
-     conversation items) keep Lato, which reads as body text. */
-  h1, h2, h3, h4, h5, h6, [data-slot="button"], [role="tab"], label, th,
+  body {
+    @apply bg-background text-foreground font-sans text-sm antialiased;
+  }
+  /* Poppins for headings and titles only. Buttons, navigation, tabs, labels and
+     badges stay in Lato (decided in the reference). */
+  h1, h2, h3,
   [data-slot="dialog-title"], [data-slot="alert-dialog-title"], [data-slot="sheet-title"],
-  [data-slot="card-title"], [data-slot="badge"], [data-slot="dropdown-menu-label"] {
+  [data-slot="card-title"] {
     font-family: var(--font-heading);
   }
-  /* Lato has no 500/600: CSS font matching already picks 400 for medium and
-     700 for semibold, so only the allowed weights are ever rendered. */
-  /* Bubbles carry no shadow. Cards get the soft card elevation defined with the glass surfaces. */
-  [data-slot="bubble-content"] { box-shadow: none; }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--input) transparent;
+  }
+  ::selection {
+    background: var(--accent);
+    color: var(--accent-foreground);
+  }
+  /* Interactive text uses --link and is always underlined. */
+  a:not([data-slot]) {
+    color: var(--link);
+    text-decoration-line: underline;
+    text-underline-offset: 3px;
+  }
 }
 
-/* Loading indicator (TRI-3): the tri-colour trilogin, 360° in 2.4 s, linear.
-   The only rotation the identity allows. */
+/* Loading mark: the tri-colour trilogin, one turn in 2.4 s. Spinners stop
+   under prefers-reduced-motion. */
 @keyframes enrooted-spin { to { transform: rotate(360deg); } }
 .enrooted-spin { animation: enrooted-spin 2.4s linear infinite; }
-@media (prefers-reduced-motion: reduce) { .enrooted-spin { animation-duration: 6s; } }
-
-/* ── Glass surfaces (after OpenClaw's two tiers) ──────────────────────────────
-   Requested on 2026-11-13 as a deliberate exception to the enrooted identity's
-   "flat, no blur, no gradients" rule (identitet §6). Colours are still only the
-   enrooted palette. These rules sit outside Tailwind's layers on purpose, so
-   they win over the components' own bg-* utilities.
-
-   The 2026-11-28 revision added depth (edge light and navy shadows), a richer
-   backdrop and short entrances; see references/design.md §5 in the skill. */
-/* Depth: a hairline of light on the top edge of every glass surface, and three
-   soft navy shadows (card < float < overlay). Shadows are navy, never black. */
-:root {
-    --glass-blur: blur(20px) saturate(1.8);
-    --glass-chrome: color-mix(in srgb, var(--sidebar) 62%, transparent);
-    --glass-card: color-mix(in srgb, var(--card) 74%, transparent);
-    --glass-popover: color-mix(in srgb, var(--popover) 82%, transparent);
-    --glass-edge: inset 0 1px 0 rgba(255, 255, 255, 0.75);
-    --surface-card: color-mix(in srgb, var(--card) 86%, transparent);
-    --backdrop-base: linear-gradient(180deg, #F3F6FB 0%, #F8FAFD 45%, #FFFFFF 100%);
-    --backdrop-1: rgba(0, 194, 203, 0.20);
-    --backdrop-2: rgba(34, 197, 94, 0.12);
-    --backdrop-3: rgba(13, 24, 53, 0.05);
-    --shadow-card: 0 1px 2px rgba(13, 24, 53, 0.04), 0 6px 20px -12px rgba(13, 24, 53, 0.12);
-    --shadow-float: 0 1px 2px rgba(13, 24, 53, 0.05), 0 12px 32px -12px rgba(13, 24, 53, 0.18);
-    --shadow-overlay: 0 2px 6px rgba(13, 24, 53, 0.06), 0 28px 64px -20px rgba(13, 24, 53, 0.32);
-    --focus-glow: 0 0 0 1px var(--accent-line), 0 0 0 4px color-mix(in srgb, var(--primary) 18%, transparent);
-}
-.dark {
-    --glass-chrome: color-mix(in srgb, #1A2542 50%, transparent);
-    --glass-card: color-mix(in srgb, #1A2542 66%, transparent);
-    --glass-popover: color-mix(in srgb, #1A2542 84%, transparent);
-    --glass-edge: inset 0 1px 0 rgba(255, 255, 255, 0.07);
-    --surface-card: color-mix(in srgb, #1A2542 58%, transparent);
-    --backdrop-base: linear-gradient(180deg, #0A1330 0%, #0D1835 55%, #0B152F 100%);
-    --backdrop-1: rgba(0, 194, 203, 0.22);
-    --backdrop-2: rgba(34, 197, 94, 0.12);
-    --backdrop-3: rgba(0, 120, 126, 0.16);
-    --shadow-card: 0 1px 2px rgba(3, 8, 24, 0.3), 0 8px 24px -14px rgba(3, 8, 24, 0.6);
-    --shadow-float: 0 1px 2px rgba(3, 8, 24, 0.35), 0 16px 40px -14px rgba(3, 8, 24, 0.7);
-    --shadow-overlay: 0 2px 6px rgba(3, 8, 24, 0.4), 0 32px 72px -20px rgba(3, 8, 24, 0.85);
-}
-/* Backdrop: a soft vertical wash plus three blurred lights (turquoise top right,
-   green bottom left, a cool haze top left), so the glass has something to refract. */
-.app-backdrop {
-    background-color: var(--background);
-    background-image:
-        radial-gradient(56rem 36rem at 82% -10%, var(--backdrop-1), transparent 62%),
-        radial-gradient(48rem 34rem at 8% 110%, var(--backdrop-2), transparent 60%),
-        radial-gradient(40rem 28rem at 18% -12%, var(--backdrop-3), transparent 65%),
-        var(--backdrop-base);
-}
-/* Tier 1: navigation chrome (rail, conversation list, title bar, agent panel). */
-.glass-chrome {
-    background: var(--glass-chrome);
-    -webkit-backdrop-filter: var(--glass-blur);
-    backdrop-filter: var(--glass-blur);
-}
-/* Tier 2: cards that float over content (composer, slash-command list). */
-.glass-card {
-    background: var(--glass-card);
-    -webkit-backdrop-filter: var(--glass-blur);
-    backdrop-filter: var(--glass-blur);
-    box-shadow: var(--glass-edge), var(--shadow-float);
-}
-/* Cards that rest on the page: a lightly translucent fill and the smallest shadow. */
-[data-slot="card"] {
-    background: var(--surface-card);
-    box-shadow: var(--glass-edge), var(--shadow-card);
-}
-/* A card that is one link or button: lifts a little under the pointer. */
-.card-interactive {
-    transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
-}
-.card-interactive:hover, .card-interactive:focus-within {
-    transform: translateY(-2px);
-    box-shadow: var(--glass-edge), var(--shadow-float);
-}
-/* Menus, popovers, dialogs and drawers. */
-[data-slot="dropdown-menu-content"], [data-slot="dropdown-menu-sub-content"], [data-slot="popover-content"],
-[data-slot="select-content"], [data-slot="hover-card-content"], [data-slot="dialog-content"],
-[data-slot="alert-dialog-content"], [data-slot="sheet-content"] {
-    background: var(--glass-popover);
-    -webkit-backdrop-filter: var(--glass-blur);
-    backdrop-filter: var(--glass-blur);
-    box-shadow: var(--glass-edge), var(--shadow-overlay);
-}
-/* The composer: the one control the whole chat is about. Focus shows as a
-   turquoise hairline and a soft glow instead of the heavy default ring. */
-.composer {
-    transition: box-shadow 160ms ease, border-color 160ms ease;
-}
-.composer:focus-within {
-    border-color: transparent;
-    box-shadow: var(--glass-edge), var(--focus-glow), var(--shadow-float);
-}
-/* The trilogin on the start page sits in a soft pool of the accent colour. */
-.mark-halo {
-    position: relative;
-    isolation: isolate;
-}
-.mark-halo::before {
-    content: "";
-    position: absolute;
-    inset: -70%;
-    z-index: -1;
-    border-radius: 9999px;
-    background: radial-gradient(closest-side, color-mix(in srgb, var(--primary) 26%, transparent), transparent 72%);
-}
-/* Entrances: 200 ms, a few pixels, once. Nothing loops except the spinner. */
-@keyframes enrooted-rise { from { opacity: 0; transform: translateY(6px); } }
-.rise-in { animation: enrooted-rise 220ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
-.rise-in-1 { animation-delay: 60ms; }
-.rise-in-2 { animation-delay: 120ms; }
 @media (prefers-reduced-motion: reduce) {
-    .rise-in { animation: none; }
-    .card-interactive, .card-interactive:hover, .card-interactive:focus-within { transform: none; transition: none; }
-}
-/* Browsers without backdrop-filter get near-opaque surfaces, so text stays readable. */
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    :root { --glass-chrome: var(--sidebar); --glass-card: var(--card); --glass-popover: var(--popover); }
-    .dark { --glass-chrome: #1A2542; --glass-card: #1A2542; --glass-popover: #1A2542; }
+  .enrooted-spin, .animate-spin { animation: none; }
 }
 
-/* Toasts: the words stay in the normal text colour; only the icon shows status. */
-[data-sonner-toast][data-type="success"] [data-icon] { color: var(--status-ok); }
-[data-sonner-toast][data-type="error"] [data-icon],
-[data-sonner-toast][data-type="warning"] [data-icon] { color: var(--status-warn); }
-
-/* Form fields read as fields on the tinted backdrop: a lightly filled well in light mode
-   (dark mode already fills them through the components' dark:bg-input/30). */
-:root:not(.dark) :is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"], [data-slot="native-select"]) {
-    background-color: color-mix(in srgb, var(--card) 78%, transparent);
+/* Surfaces are flat. shadow-raised is only for popovers, menus, tooltips and
+   toasts; shadow-overlay only for dialogs and sheets, always over --overlay. */
+:is([data-slot="dropdown-menu-content"], [data-slot="dropdown-menu-sub-content"], [data-slot="popover-content"],
+    [data-slot="select-content"], [data-slot="hover-card-content"], [data-slot="tooltip-content"]) {
+  box-shadow: var(--shadow-raised);
 }
+:is([data-slot="dialog-content"], [data-slot="alert-dialog-content"], [data-slot="sheet-content"]) {
+  box-shadow: var(--shadow-overlay);
+}
+:is([data-slot="dialog-overlay"], [data-slot="alert-dialog-overlay"], [data-slot="sheet-overlay"]) {
+  background-color: var(--overlay);
+}
+
+/* Toasts: the words stay in --foreground; the icon carries the status. */
+[data-sonner-toaster] { font-family: var(--font-sans); }
+[data-sonner-toast] { box-shadow: var(--shadow-raised); }
+[data-sonner-toast][data-type="success"] [data-icon] { color: var(--success); }
+[data-sonner-toast][data-type="info"] [data-icon] { color: var(--info); }
+[data-sonner-toast][data-type="warning"] [data-icon] { color: var(--warning); }
+[data-sonner-toast][data-type="error"] [data-icon] { color: var(--destructive); }
 
 .cuga-context-passage button,
 .cuga-context-passage a {
-  color: var(--color-link);
+  color: var(--link);
   text-decoration: underline;
 }
+/* Highlighted passage text: an accent tint, the words stay in --foreground. */
 .cuga-context-passage mark {
-  background: var(--color-primary);
-  color: var(--color-primary-foreground);
+  background: var(--accent);
+  color: var(--accent-foreground);
+  box-shadow: inset 0 -2px 0 var(--primary-edge);
 }
+
+/* Focus: 2 px --ring outline, 2 px offset, on every interactive element. Never
+   removed. Outside the layers on purpose, so a component's outline-none
+   utility cannot take it away. */
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* The control inside an InputGroup draws no outline of its own: the group
+   draws the 2 px focus outline around the whole field. */
+[data-slot="input-group-control"]:focus-visible { outline: none; }
