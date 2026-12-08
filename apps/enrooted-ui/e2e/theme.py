@@ -1,4 +1,4 @@
-# enrooted theme + light/dark switch check (no LLM calls; reads existing history).
+# root ai design reference: four-theme check (Light, Dark, Mixed, Super dark) (no LLM calls; reads existing history).
 # Run (from the fork root with the original local development pod):
 #   mkdir -p /tmp/cuga-e2e && chmod 777 /tmp/cuga-e2e
 #   podman run --rm --restart=no --pod cuga -v $PWD/apps/enrooted-ui/e2e/theme.py:/theme.py:ro,Z -v /tmp/cuga-e2e:/t:Z \
@@ -32,12 +32,13 @@ async def main():
         await page.goto(f"{BASE}/chat")
         await expect(page.get_by_text("Hello, how can I help you today?")).to_be_visible(timeout=30000)
         await page.wait_for_timeout(1500)
-        ok("light by default (system=light)", await bg(page) == "rgb(255, 255, 255)", await bg(page))
+        ok("light by default", await bg(page) == "rgb(244, 246, 250)", await bg(page))
         ok("Lato loaded", await page.evaluate("document.fonts.check('16px Lato')"))
         ok("Poppins loaded", await page.evaluate("document.fonts.check('500 16px Poppins')"))
+        ok("JetBrains Mono available", await page.evaluate("document.fonts.check('13px \"JetBrains Mono\"')"))
         ok(
-            "button font is Poppins",
-            "Poppins"
+            "button font is Lato",
+            "Lato"
             in await page.get_by_role("button", name="Hi, what can you do for me?").evaluate(
                 "e => getComputedStyle(e).fontFamily"
             ),
@@ -90,23 +91,38 @@ async def main():
         await page.wait_for_timeout(2000)
         await page.screenshot(path=f"{OUT}/t4-dark-home.png")
 
-        # back to system: follows the OS (emulate dark OS)
+        # Mixed: light content, navy chrome (data-chrome on the top bar and rail)
         await page.get_by_role("button", name="Theme").click()
-        await page.get_by_role("menuitemradio", name="System").click()
+        await page.get_by_role("menuitemradio", name="Mixed").click()
+        await page.wait_for_timeout(500)
+        chrome_bg = await page.evaluate("getComputedStyle(document.querySelector('[data-chrome]')).backgroundColor")
+        ok("mixed: light page", await bg(page) == "rgb(244, 246, 250)", await bg(page))
+        ok("mixed: navy chrome", chrome_bg == "rgb(13, 24, 53)", chrome_bg)
+        await page.screenshot(path=f"{OUT}/t5-mixed.png")
+
+        # Super dark
+        await page.get_by_role("button", name="Theme").click()
+        await page.get_by_role("menuitemradio", name="Super dark").click()
+        await page.wait_for_timeout(500)
+        ok("super dark applied", await bg(page) == "rgb(1, 4, 9)", await bg(page))
+        await page.screenshot(path=f"{OUT}/t6-super-dark.png")
+
+        # an old stored "system" value resolves to Light or Dark from the OS
+        await page.evaluate("localStorage.setItem('cuga-chat-theme', 'system')")
         await page.emulate_media(color_scheme="dark")
-        await page.wait_for_timeout(500)
-        ok("system follows OS dark", await bg(page) == "rgb(13, 24, 53)")
-        await page.emulate_media(color_scheme="light")
-        await page.wait_for_timeout(500)
-        ok("system follows OS light", await bg(page) == "rgb(255, 255, 255)")
+        await page.reload()
+        await page.wait_for_timeout(1000)
+        ok("stored system migrates to dark", await bg(page) == "rgb(13, 24, 53)", await bg(page))
 
         # mobile, dark
-        m = await browser.new_context(viewport={"width": 390, "height": 844}, color_scheme="dark")
+        m = await browser.new_context(viewport={"width": 390, "height": 844})
+        await m.add_init_script("localStorage.setItem('cuga-chat-theme', 'dark')")
         mp = await m.new_page()
         await mp.goto(f"{BASE}/chat")
         await mp.wait_for_timeout(3000)
-        await mp.screenshot(path=f"{OUT}/t5-mobile-dark.png")
+        await mp.screenshot(path=f"{OUT}/t7-mobile-dark.png")
         ok("mobile dark", await bg(mp) == "rgb(13, 24, 53)")
+        ok("no horizontal scroll at 390 px", await mp.evaluate("document.documentElement.scrollWidth") <= 390)
         ok("no page errors", not errors, "; ".join(errors[:3]))
         await browser.close()
     print(f"\n{sum(r[1] for r in results)}/{len(results)} passed")
