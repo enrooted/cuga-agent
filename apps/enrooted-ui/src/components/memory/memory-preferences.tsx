@@ -48,7 +48,7 @@ function PreferenceSwitch({
           aria-describedby={`${id}-description`}
           onCheckedChange={onChange}
         />
-        <span aria-hidden="true" className="text-sm text-body">
+        <span aria-hidden="true" className="text-sm text-foreground">
           {checked ? t("preferences.on") : t("preferences.off")}
         </span>
       </div>

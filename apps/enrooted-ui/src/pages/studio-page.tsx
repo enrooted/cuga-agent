@@ -159,9 +159,9 @@ export function StudioPage() {
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain pt-12">
           <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-6 py-8">
             <header className="flex flex-col gap-2">
-              <p className="text-[0.6875rem] font-medium tracking-[0.1em] text-link uppercase">{t("page.eyebrow")}</p>
-              <h2 className="text-3xl font-semibold">{t("page.heading")}</h2>
-              <p className="text-sm text-body">
+              <p className="text-xs font-bold text-muted-foreground">{t("page.eyebrow")}</p>
+              <h2 className="text-2xl/8 font-semibold">{t("page.heading")}</h2>
+              <p className="text-sm text-foreground">
                 {t("page.intro")}
                 {status ? (
                   <span className="text-muted-foreground [&_code]:rounded-sm [&_code]:bg-muted [&_code]:px-1 [&_code]:text-[0.8125rem]">
@@ -196,10 +196,10 @@ export function StudioPage() {
             </SelectField>
 
             <div className="grid items-start gap-8 lg:grid-cols-[13rem_minmax(0,1fr)]">
-              <nav aria-label={t("page.sectionsNav")} className="glass-card sticky top-16 hidden max-h-[calc(100dvh-6rem)] flex-col gap-4 overflow-y-auto rounded-xl border p-3 lg:flex">
+              <nav aria-label={t("page.sectionsNav")} className="bg-card sticky top-16 hidden max-h-[calc(100dvh-6rem)] flex-col gap-4 overflow-y-auto rounded-xl border p-3 lg:flex">
                 {STUDIO_NAVIGATION.map((group) => (
                   <div key={group.titleKey} className="flex flex-col gap-1">
-                    <p className="px-2 text-[0.6875rem] font-medium tracking-[0.1em] text-muted-foreground uppercase">{t(group.titleKey)}</p>
+                    <p className="px-2 text-[0.6875rem] font-medium tracking-[0.1em] text-muted-foreground">{t(group.titleKey)}</p>
                     <ul className="flex flex-col gap-0.5">
                       {group.items.map((item) => {
                         const active = selected.id === item.id
@@ -209,8 +209,8 @@ export function StudioPage() {
                               to={sectionPath(item.id)}
                               aria-current={active ? "page" : undefined}
                               className={cn(
-                                "block rounded-md border-l-2 border-transparent px-2 py-1.5 text-sm text-body outline-none hover:bg-foreground/8 focus-visible:ring-3 focus-visible:ring-ring/50",
-                                active && "border-l-accent-line bg-foreground/8 font-medium text-foreground"
+                                "block rounded-md border-l-2 border-transparent px-2 py-1.5 text-sm text-foreground outline-none hover:bg-foreground/8 focus-visible:ring-3 focus-visible:ring-ring/50",
+                                active && "border-l-primary-edge bg-foreground/8 font-medium text-foreground"
                               )}
                             >
                               {t(item.labelKey)}

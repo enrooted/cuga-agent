@@ -311,7 +311,7 @@ export function Composer({
           role="listbox"
           id="cuga-slash-options"
           aria-label={t("composer.slashCommands")}
-          className="glass-card absolute inset-x-0 bottom-full z-20 mb-2 max-h-80 overflow-y-auto rounded-xl border p-1.5 text-popover-foreground"
+          className="absolute inset-x-0 bottom-full z-20 mb-2 max-h-80 overflow-y-auto rounded-lg border bg-popover p-1.5 text-popover-foreground shadow-raised"
           onMouseDown={(e) => e.preventDefault()}
         >
           {commandsLoading ? (
@@ -319,8 +319,8 @@ export function Composer({
               <Spinner /> {t("composer.loadingCommands")}
             </div>
           ) : commandsError ? (
-            <div className="flex items-center gap-1.5 p-2 text-sm text-warn-text">
-              <TriangleAlertIcon className="size-4 shrink-0 text-status-warn" />
+            <div className="flex items-center gap-1.5 p-2 text-sm text-foreground">
+              <TriangleAlertIcon className="size-4 shrink-0 text-warning" />
               {commandsError}
             </div>
           ) : filtered.length === 0 ? (
@@ -358,11 +358,11 @@ export function Composer({
       {/* Composer card (after OpenClaw): one rounded surface, text on top, controls below. */}
       <InputGroup
         className={cn(
-          "composer glass-card h-auto flex-col rounded-2xl border-border has-disabled:opacity-100",
-          // the composer has its own focus treatment (.composer in index.css)
-          "has-[[data-slot=input-group-control]:focus-visible]:border-transparent has-[[data-slot=input-group-control]:focus-visible]:ring-0",
-          // dim the contents, not the card: opacity on a glass surface lets the
-          // text behind it show through unblurred
+          // Opaque in every theme and state: the transcript scrolls underneath,
+          // so InputGroup's translucent tints (dark:bg-input/30 and the disabled
+          // bg-input/50) must not apply. `cn` does not merge classes, hence !.
+          "h-auto flex-col rounded-xl border-input bg-card! has-[[data-slot=input-group-control]:disabled]:opacity-100",
+          // dim the contents, not the card, so the card edge stays readable
           disabled && "*:opacity-60"
         )}
       >

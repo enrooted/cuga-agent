@@ -63,7 +63,7 @@ function CardShell({
     <div
       className={
         tone === "warn"
-          ? "overflow-hidden rounded-xl border border-status-warn/60 bg-card"
+          ? "overflow-hidden rounded-xl border border-warning/60 bg-card"
           : "overflow-hidden rounded-xl border bg-card"
       }
     >
@@ -129,13 +129,13 @@ export function PolicyBlock({ data }: { data: PolicyBlockData }) {
   return (
     <CardShell
       tone="warn"
-      icon={<ShieldIcon className="size-6 shrink-0 text-status-warn" aria-hidden="true" />}
+      icon={<ShieldIcon className="size-6 shrink-0 text-warning" aria-hidden="true" />}
       title={t("chat.blockedTitle")}
       badge={t("chat.blockedBadge")}
     >
       <div className="flex items-start gap-2">
-        <CircleAlertIcon className="mt-0.5 size-4.5 shrink-0 text-status-warn" aria-hidden="true" />
-        <p className="text-sm text-warn-text">{content}</p>
+        <CircleAlertIcon className="mt-0.5 size-4.5 shrink-0 text-destructive" aria-hidden="true" />
+        <p className="text-sm text-foreground">{content}</p>
       </div>
       <Details
         nameLabel={t("chat.policyName")}
@@ -144,7 +144,7 @@ export function PolicyBlock({ data }: { data: PolicyBlockData }) {
         confidence={metadata.policy_confidence}
       />
       <SubSection title={t("chat.reasoning")}>
-        <p className="text-sm text-body">{metadata.policy_reasoning}</p>
+        <p className="text-sm text-foreground">{metadata.policy_reasoning}</p>
       </SubSection>
     </CardShell>
   )
@@ -199,7 +199,7 @@ export function PolicyPlaybook({ data }: { data: PolicyPlaybookData }) {
       )}
       {metadata.playbook_guidance && (
         <SubSection title={t("chat.guidance")}>
-          <div className="text-sm whitespace-pre-wrap text-body">{metadata.playbook_guidance}</div>
+          <div className="text-sm whitespace-pre-wrap text-foreground">{metadata.playbook_guidance}</div>
         </SubSection>
       )}
     </CardShell>

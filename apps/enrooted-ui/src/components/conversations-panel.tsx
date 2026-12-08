@@ -138,7 +138,7 @@ export function ConversationsPanel({
           grouped.map((group) => (
             <section key={group.label} aria-label={tr(`conversations.group.${group.label}`)} className="mb-3">
               {/* enrooted eyebrow: Poppins medium, capitals, 0.1 em, turquoise link tone. */}
-              <h3 className="px-2 pt-2 pb-1 text-[0.6875rem] font-medium tracking-[0.1em] text-link uppercase">{tr(`conversations.group.${group.label}`)}</h3>
+              <h3 className="px-2 pt-2 pb-1 text-xs font-bold text-muted-foreground">{tr(`conversations.group.${group.label}`)}</h3>
               <ul className="flex flex-col gap-px">
                 {group.items.map((t) => {
                   const active = selectedThreadId === t.thread_id
@@ -152,7 +152,7 @@ export function ConversationsPanel({
                         title={title}
                         onClick={() => onSelect(t.thread_id)}
                         className={cn(
-                          "flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-sm text-body outline-none hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-ring",
+                          "flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-sm text-foreground outline-none hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-ring",
                           active && "bg-foreground/8 font-bold text-foreground hover:bg-foreground/8"
                         )}
                       >

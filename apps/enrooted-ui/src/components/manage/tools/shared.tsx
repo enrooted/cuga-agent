@@ -82,8 +82,8 @@ export function Notice({
   className?: string
 }) {
   return (
-    <Alert variant="destructive" className={className ? `border-status-warn/60 ${className}` : "border-status-warn/60"}>
-      <TriangleAlertIcon className="text-status-warn!" />
+    <Alert variant="destructive" className={className ? `border-warning/60 ${className}` : "border-warning/60"}>
+      <TriangleAlertIcon className="text-warning!" />
       <AlertTitle>{title}</AlertTitle>
       {children ? <AlertDescription>{children}</AlertDescription> : null}
       {action ? <AlertAction>{action}</AlertAction> : null}

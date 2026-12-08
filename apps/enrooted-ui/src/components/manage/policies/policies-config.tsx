@@ -298,9 +298,9 @@ function ToolGuardAction({
           onClick={guarded ? onView : onGenerate}
         >
           {guardsOff ? (
-            <ShieldOffIcon className="text-status-warn" />
+            <ShieldOffIcon className="text-warning" />
           ) : guarded ? (
-            <ShieldCheckIcon className="text-status-ok" />
+            <ShieldCheckIcon className="text-success" />
           ) : (
             <ShieldIcon />
           )}
@@ -745,7 +745,7 @@ export function PoliciesConfig({ onClose, draftMode = false, onSave, agentId }: 
               ))}
             </div>
           ) : loadError !== null ? (
-            <Alert className="*:[svg]:text-status-warn">
+            <Alert className="*:[svg]:text-warning">
               <TriangleAlertIcon />
               <AlertTitle>{t("config.loadFailedTitle")}</AlertTitle>
               <AlertDescription>

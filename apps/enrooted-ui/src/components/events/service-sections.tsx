@@ -56,7 +56,7 @@ function CopyPromptButton({ text }: { text: string }) {
           }
         }}
       >
-        {copied ? <CheckIcon className="text-status-ok" /> : <CopyIcon />}
+        {copied ? <CheckIcon className="text-success" /> : <CopyIcon />}
       </IconButton>
       <span className="sr-only" aria-live="polite">
         {copied ? t("examples.copied") : ""}
@@ -100,7 +100,7 @@ export function ExamplesSection({ refresh, onTry }: { refresh: number; onTry: (u
             components={{ b: <b />, star: <StarIcon className="inline size-3.5 fill-current align-[-2px]" aria-hidden="true" /> }}
           />
         </Muted>
-        <InputGroup className="glass-card max-w-56">
+        <InputGroup className="bg-card max-w-56">
           <InputGroupAddon>
             <SearchIcon />
           </InputGroupAddon>
@@ -124,7 +124,7 @@ export function ExamplesSection({ refresh, onTry }: { refresh: number; onTry: (u
               .map((e) => (
                 <li key={e.id} className="flex flex-wrap items-center gap-2.5 border-b py-1.5">
                   <div className="min-w-0 flex-1 basis-64">
-                    <span className="text-[0.8125rem] text-body italic">
+                    <span className="text-[0.8125rem] text-foreground italic">
                       {e.star && (
                         <StarIcon className="mr-1 inline size-3.5 fill-current align-[-2px] text-link not-italic" role="img" aria-label={t("examples.recommended")} />
                       )}

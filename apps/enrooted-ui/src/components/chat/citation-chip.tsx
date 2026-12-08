@@ -41,7 +41,7 @@ export function CitationChip({
             {source.section_path ? ` · ${source.section_path}` : ""}
           </span>
           {preview && <span className="text-xs text-muted-foreground italic">{t("sources.preview", { text: preview })}</span>}
-          <span className="text-xs text-primary">{t("sources.clickToView")}</span>
+          <span className="text-xs text-muted-foreground">{t("sources.clickToView")}</span>
         </div>
       </HoverCardContent>
     </HoverCard>

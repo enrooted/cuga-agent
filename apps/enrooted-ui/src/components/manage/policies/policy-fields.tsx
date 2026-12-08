@@ -140,8 +140,8 @@ export function NumberField({
       />
       <div id={`${id}-help`} className="flex flex-col gap-1">
         {invalid && (
-          <p role="alert" className="flex items-center gap-1.5 text-xs text-warn-text">
-            <TriangleAlertIcon className="size-3.5 shrink-0 text-status-warn" aria-hidden="true" />
+          <p role="alert" className="flex items-center gap-1.5 text-xs text-destructive">
+            <TriangleAlertIcon className="size-3.5 shrink-0 text-warning" aria-hidden="true" />
             {rangeHint}
           </p>
         )}

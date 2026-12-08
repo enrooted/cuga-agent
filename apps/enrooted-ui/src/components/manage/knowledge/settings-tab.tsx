@@ -109,7 +109,7 @@ function ScopeCard({
   return (
     <Tile accent={active ? "ok" : "neutral"} className="flex items-center justify-between gap-4 transition-colors">
       <div className="flex min-w-0 items-center gap-3">
-        <Icon className={cn("size-5 shrink-0", active ? "text-status-ok" : "text-muted-foreground")} aria-hidden="true" />
+        <Icon className={cn("size-5 shrink-0", active ? "text-success" : "text-muted-foreground")} aria-hidden="true" />
         <div className="min-w-0">
           <Label htmlFor={id} className="text-sm font-semibold">
             {title}
@@ -509,7 +509,7 @@ export function SettingsTab({
                       className={cn(
                         "flex w-full cursor-pointer items-start gap-3 rounded-lg border border-l-[3px] px-4 py-3 text-left transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
                         isSelected
-                          ? "border-l-accent-line bg-foreground/8"
+                          ? "border-l-primary-edge bg-foreground/8"
                           : "border-l-transparent bg-card hover:bg-foreground/5"
                       )}
                       onClick={() => {
@@ -706,7 +706,7 @@ export function SettingsTab({
                       <NativeSelectOption value="accurate">{t("settings.docling.accurate")}</NativeSelectOption>
                     </SelectField>
                     <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
-                      <TriangleAlertIcon className="mt-0.5 size-3.5 shrink-0 text-status-warn" aria-hidden="true" />
+                      <TriangleAlertIcon className="mt-0.5 size-3.5 shrink-0 text-warning" aria-hidden="true" />
                       <span>
                         <Trans t={t} i18nKey="settings.docling.scannedWarning" components={{ strong: <strong /> }} />
                       </span>
@@ -847,8 +847,8 @@ export function SettingsTab({
 
 function ProfileWarning({ children }: { children: React.ReactNode }) {
   return (
-    <span className="mt-0.5 flex items-start gap-1 text-[0.6875rem] text-warn-text">
-      <TriangleAlertIcon className="mt-px size-3 shrink-0 text-status-warn" aria-hidden="true" />
+    <span className="mt-0.5 flex items-start gap-1 text-[0.6875rem] text-foreground">
+      <TriangleAlertIcon className="mt-px size-3 shrink-0 text-warning" aria-hidden="true" />
       {children}
     </span>
   )

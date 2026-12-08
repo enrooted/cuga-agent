@@ -286,7 +286,7 @@ export function ClientAdaptationPanel({
           saveText && (
             <span aria-live="polite" className="inline-flex items-center gap-1 text-xs text-muted-foreground">
               {saveState === "error" && (
-                <CircleAlertIcon className="size-3.5 text-status-warn" aria-hidden="true" />
+                <CircleAlertIcon className="size-3.5 text-destructive" aria-hidden="true" />
               )}
               {saveText}
             </span>
@@ -308,10 +308,10 @@ export function ClientAdaptationPanel({
           onChange={(e) => onChange(e.target.value)}
         />
         <div id={`${EDITOR_ID}-meta`} className="flex items-start justify-between gap-3 text-xs">
-          <span className="flex items-start gap-1.5 text-warn-text" role={invalid ? "alert" : undefined}>
+          <span className="flex items-start gap-1.5 text-destructive" role={invalid ? "alert" : undefined}>
             {invalid && invalidText && (
               <>
-                <CircleAlertIcon className="mt-0.5 size-3.5 shrink-0 text-status-warn" aria-hidden="true" />
+                <CircleAlertIcon className="mt-0.5 size-3.5 shrink-0 text-destructive" aria-hidden="true" />
                 {invalidText}
               </>
             )}
@@ -428,7 +428,7 @@ export function ClientAdaptationPanel({
                         className="inline-flex items-center gap-0.5 text-[0.6875rem] text-muted-foreground"
                         title={t("harness.examples.alreadyInserted")}
                       >
-                        <CheckIcon className="size-3 text-status-ok" aria-hidden="true" />
+                        <CheckIcon className="size-3 text-success" aria-hidden="true" />
                         {t("harness.examples.added")}
                       </span>
                     )}
@@ -508,7 +508,7 @@ const GLOSSARY_GRID =
 
 function ColumnHeader({ children }: { children: React.ReactNode }) {
   return (
-    <span role="columnheader" className="text-[0.6875rem] tracking-wider text-muted-foreground uppercase">
+    <span role="columnheader" className="text-[0.6875rem] text-muted-foreground">
       {children}
     </span>
   )

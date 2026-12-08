@@ -116,7 +116,7 @@ export function Markdown({
   return (
     <div
       className={cn(
-        "markdown min-w-0 text-sm leading-relaxed wrap-break-word text-body",
+        "markdown min-w-0 text-sm leading-relaxed wrap-break-word text-foreground",
         "[&_h1]:text-foreground [&_h2]:text-foreground [&_h3]:text-foreground [&_strong]:font-bold [&_strong]:text-foreground",
         "[&_p]:my-2 [&_p:first-child]:mt-0 [&_p:last-child]:mb-0",
         "[&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:my-0.5",

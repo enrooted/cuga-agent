@@ -136,7 +136,7 @@ export function ConciergeChat({ draft, setDraft }: { draft: string; setDraft: (v
 
   return (
     <div className="flex h-[calc(100dvh-17rem)] min-h-90 flex-col gap-3">
-      <div className="glass-card min-h-0 flex-1 overflow-hidden rounded-xl border">
+      <div className="bg-card min-h-0 flex-1 overflow-hidden rounded-xl border">
         <MessageScrollerProvider autoScroll>
           <MessageScroller>
             <MessageScrollerViewport>
@@ -198,7 +198,7 @@ export function ConciergeChat({ draft, setDraft }: { draft: string; setDraft: (v
           aria-describedby={disclosureId}
           placeholder={t("concierge.placeholder")}
           rows={2}
-          className="glass-card"
+          className="bg-card"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => {
@@ -209,7 +209,7 @@ export function ConciergeChat({ draft, setDraft }: { draft: string; setDraft: (v
           }}
         />
         <div className="flex items-center justify-between gap-3">
-          <label className="flex items-center gap-2 text-sm text-body">
+          <label className="flex items-center gap-2 text-sm text-foreground">
             <Switch id="studio-dryrun" size="sm" checked={dryRun} onCheckedChange={setDryRun} aria-label={t("concierge.previewLabel")} />
             {dryRun ? t("concierge.preview") : t("concierge.live")}
           </label>
@@ -254,11 +254,11 @@ function ArmConfirmCard({
     [t("concierge.confirm.agent"), summary.agent],
   ]
   return (
-    <div className="flex w-full max-w-xl flex-col gap-3 rounded-xl border border-l-[3px] border-l-accent-line bg-card p-4 text-sm">
+    <div className="flex w-full max-w-xl flex-col gap-3 rounded-xl border border-l-[3px] border-l-primary-edge bg-card p-4 text-sm">
       <p className="font-semibold">{t("concierge.confirm.title")}</p>
       <div>
-        <p className="mb-1 text-xs tracking-wide text-muted-foreground uppercase">{t("concierge.confirm.promptLabel")}</p>
-        <blockquote className="rounded-md border-l-2 bg-muted px-3 py-2 leading-normal break-words whitespace-pre-wrap text-body italic">{summary.prompt}</blockquote>
+        <p className="mb-1 text-xs text-muted-foreground">{t("concierge.confirm.promptLabel")}</p>
+        <blockquote className="rounded-md border-l-2 bg-muted px-3 py-2 leading-normal break-words whitespace-pre-wrap text-foreground italic">{summary.prompt}</blockquote>
       </div>
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
         {rows.map(([k, v]) =>

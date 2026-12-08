@@ -164,11 +164,11 @@ export function StatusPill({
       tone={tone === "healthy" ? "ok" : tone === "neutral" ? "neutral" : "warn"}
       icon={
         tone === "healthy" ? (
-          <CheckIcon className="text-status-ok" />
+          <CheckIcon className="text-success" />
         ) : tone === "warning" ? (
-          <TriangleAlertIcon className="text-status-warn" />
+          <TriangleAlertIcon className="text-warning" />
         ) : tone === "error" ? (
-          <CircleAlertIcon className="text-status-warn" />
+          <CircleAlertIcon className="text-destructive" />
         ) : (
           <CircleDashedIcon className="text-muted-foreground" />
         )
@@ -242,7 +242,7 @@ export function DefinitionList({
       {items.map((item) => (
         <React.Fragment key={item.label}>
           <dt className="text-muted-foreground">{item.label}</dt>
-          <dd className="min-w-0 break-words text-body">{item.value}</dd>
+          <dd className="min-w-0 break-words text-foreground">{item.value}</dd>
         </React.Fragment>
       ))}
     </dl>
@@ -287,23 +287,23 @@ export function DetailNote({
       className={cn(
         "flex flex-col gap-1 rounded-lg border border-l-[3px] px-3 py-2.5 text-sm",
         tone === "error"
-          ? "border-l-status-warn"
+          ? "border-l-warning"
           : tone === "muted"
             ? "border-l-border"
-            : "border-l-accent-line"
+            : "border-l-primary-edge"
       )}
       {...props}
     >
       <strong className="flex items-center gap-1.5 font-semibold text-foreground">
         {tone === "error" && (
           <CircleAlertIcon
-            className="size-4 shrink-0 text-status-warn"
+            className="size-4 shrink-0 text-warning"
             aria-hidden="true"
           />
         )}
         {title}
       </strong>
-      <div className="flex flex-col gap-1 break-words whitespace-pre-wrap text-body">
+      <div className="flex flex-col gap-1 break-words whitespace-pre-wrap text-foreground">
         {children}
       </div>
     </section>
@@ -342,7 +342,7 @@ export function RecordRow({
       onClick={onSelect}
       className={cn(
         "flex w-full items-center gap-3 rounded-lg border border-l-[3px] border-l-transparent px-3 py-2.5 text-left text-sm transition-colors outline-none hover:bg-muted/60 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
-        selected && "border-l-accent-line bg-muted/60"
+        selected && "border-l-primary-edge bg-muted/60"
       )}
     >
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -398,9 +398,9 @@ export function MasterDetail({
           aria-label={detailLabel}
           data-open={sheetOpen}
           className={cn(
-            "glass-card flex flex-col gap-4 overflow-y-auto p-4",
-            // Sheet below `lg`: the drawer tier of glass, sliding in from the right.
-            "max-lg:fixed max-lg:inset-y-0 max-lg:right-0 max-lg:z-40 max-lg:w-[min(28rem,100%)] max-lg:border-l max-lg:bg-(--glass-popover)! max-lg:transition-transform max-lg:data-[open=false]:invisible max-lg:data-[open=false]:translate-x-full",
+            "flex flex-col gap-4 overflow-y-auto bg-card p-4",
+            // Sheet below `lg`, sliding in from the right.
+            "max-lg:fixed max-lg:inset-y-0 max-lg:right-0 max-lg:z-40 max-lg:w-[min(28rem,100%)] max-lg:border-l max-lg:bg-popover! max-lg:shadow-overlay max-lg:transition-transform max-lg:data-[open=false]:invisible max-lg:data-[open=false]:translate-x-full",
             "lg:sticky lg:top-0 lg:max-h-[calc(100dvh-2rem)] lg:rounded-xl lg:border"
           )}
         >
@@ -440,11 +440,11 @@ export function DetailHeader({
   return (
     <div className="flex flex-col items-start gap-1.5">
       {eyebrow && (
-        <p className="text-xs tracking-wide text-muted-foreground uppercase">
+        <p className="text-xs text-muted-foreground">
           {eyebrow}
         </p>
       )}
-      <h2 className="font-heading text-base font-semibold break-words text-foreground">
+      <h2 className="font-heading text-base/6 font-medium break-words text-foreground">
         {title}
       </h2>
       {status && <StatusPill status={status} />}

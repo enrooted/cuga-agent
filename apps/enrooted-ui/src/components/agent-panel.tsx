@@ -131,7 +131,7 @@ function ToolsSection({ apps }: { apps: AppConfig[] }) {
         <AccordionItem key={app.appName} value={app.appName}>
           <AccordionTrigger>
             <span className="flex flex-1 items-center gap-2">
-              <AppWindowIcon className="size-4 text-primary" />
+              <AppWindowIcon className="size-4 text-primary-edge" />
               <span className="flex-1 font-semibold">{app.appName}</span>
               <Badge variant="secondary">{t("panel.tools.count", { count: app.tools.length })}</Badge>
             </span>
@@ -184,12 +184,12 @@ function SupervisorRoster({ members, agents }: { members: SupervisorMember[]; ag
               {member.kind === "internal" &&
                 member.ref &&
                 (agents.length > 0 && !agent ? (
-                  <p role="status" className="flex items-center gap-1 text-xs text-warn-text">
-                    <TriangleAlertIcon className="size-3.5 shrink-0 text-status-warn" />
+                  <p role="status" className="flex items-center gap-1 text-xs text-foreground">
+                    <TriangleAlertIcon className="size-3.5 shrink-0 text-warning" />
                     {t("panel.roster.unavailable")}
                   </p>
                 ) : (
-                  <Link to={`/chat/${encodeURIComponent(member.ref)}`} className="text-xs text-primary underline-offset-4 hover:underline">
+                  <Link to={`/chat/${encodeURIComponent(member.ref)}`} className="text-xs text-link underline underline-offset-4">
                     {t("panel.roster.chatWith", { name })}
                   </Link>
                 ))}
@@ -544,7 +544,7 @@ function KnowledgeSection({
     <div className="flex flex-col gap-5">
       {agentScope && (
         <section className="flex flex-col gap-2">
-          <h4 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{t("panel.knowledge.agentTitle")}</h4>
+          <h4 className="text-xs font-semibold text-muted-foreground">{t("panel.knowledge.agentTitle")}</h4>
           {agentLoading && agentDocs.length === 0 ? (
             <ListSkeleton rows={2} label={t("panel.knowledge.loadingAgent")} />
           ) : agentError ? (
@@ -579,7 +579,7 @@ function KnowledgeSection({
       {sessionScope && (
         <section className="flex flex-col gap-2">
           <div>
-            <h4 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{t("panel.knowledge.sessionTitle")}</h4>
+            <h4 className="text-xs font-semibold text-muted-foreground">{t("panel.knowledge.sessionTitle")}</h4>
             <p className="text-xs text-muted-foreground">{t("panel.knowledge.sessionHint")}</p>
           </div>
           {citationsEnabled && (
@@ -742,7 +742,7 @@ function SkillsSection({ skills, loading }: { skills: SkillInfo[]; loading: bool
               )}
               {skill.requirements?.length > 0 && (
                 <div className="flex flex-col gap-1.5">
-                  <span className="text-[0.7rem] font-bold tracking-wide uppercase">{t("panel.skills.requirements")}</span>
+                  <span className="text-[0.7rem] font-bold">{t("panel.skills.requirements")}</span>
                   <div className="flex flex-wrap gap-1.5">
                     {skill.requirements.map((r) => (
                       <Badge key={r} variant="outline">

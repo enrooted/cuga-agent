@@ -8,7 +8,7 @@ export function AiDisclosure({ id, className }: { id: string; className?: string
   const { t } = useTranslation("common")
   return (
     <p id={id} className={cn("flex min-w-0 items-center gap-1.5 text-xs font-normal text-muted-foreground", className)}>
-      <SparklesIcon aria-hidden className="size-3.5 shrink-0 text-accent-line" />
+      <SparklesIcon aria-hidden className="size-3.5 shrink-0 text-primary-edge" />
       {t("aiDisclosure")}
     </p>
   )

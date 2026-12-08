@@ -163,7 +163,7 @@ export function SandboxSettings({ onError, onSaved }: SandboxSettingsProps) {
             on &&
             ok && (
               <span className="flex items-center gap-1.5 text-sm text-foreground" aria-live="polite">
-                <CircleCheckIcon className="size-4 text-status-ok" aria-hidden="true" />
+                <CircleCheckIcon className="size-4 text-success" aria-hidden="true" />
                 {t("sandbox.connected")}
               </span>
             )

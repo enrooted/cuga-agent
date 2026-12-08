@@ -31,9 +31,9 @@ export function Tile({
       className={cn(
         "rounded-lg border bg-card px-3 py-2.5 text-card-foreground",
         accent && "border-l-[3px]",
-        accent === "ok" && "border-l-status-ok",
-        accent === "warn" && "border-l-status-warn",
-        accent === "active" && "border-l-accent-line",
+        accent === "ok" && "border-l-success",
+        accent === "warn" && "border-l-warning",
+        accent === "active" && "border-l-primary-edge",
         accent === "neutral" && "border-l-border",
         accent === "none" && "border-l-transparent",
         className
@@ -58,9 +58,9 @@ export type NoticeKind = "info" | "success" | "warning" | "error"
 
 const NOTICE_ICON: Record<NoticeKind, React.ReactNode> = {
   info: <InfoIcon className="text-muted-foreground" />,
-  success: <CircleCheckIcon className="text-status-ok" />,
-  warning: <TriangleAlertIcon className="text-status-warn" />,
-  error: <CircleAlertIcon className="text-status-warn" />,
+  success: <CircleCheckIcon className="text-success" />,
+  warning: <TriangleAlertIcon className="text-warning" />,
+  error: <CircleAlertIcon className="text-destructive" />,
 }
 
 /**
@@ -93,9 +93,9 @@ export function Notice({
       role={kind === "error" ? "alert" : "status"}
       className={cn(
         "flex items-start gap-2.5 rounded-lg border border-l-[3px] bg-card px-3 py-2.5 text-sm",
-        kind === "success" && "border-l-status-ok",
-        (kind === "warning" || kind === "error") && "border-l-status-warn",
-        kind === "info" && "border-l-accent-line",
+        kind === "success" && "border-l-success",
+        (kind === "warning" || kind === "error") && "border-l-warning",
+        kind === "info" && "border-l-primary-edge",
         className
       )}
     >
@@ -103,7 +103,7 @@ export function Notice({
         {NOTICE_ICON[kind]}
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <p className="font-semibold text-warn-text">{title}</p>
+        <p className="font-semibold text-destructive">{title}</p>
         {children && <div className="break-words text-muted-foreground">{children}</div>}
       </div>
       {actionLabel && (
@@ -150,9 +150,9 @@ export function StatusBadge({
 }) {
   const defaultIcon =
     tone === "ok" ? (
-      <CheckIcon className="text-status-ok" />
+      <CheckIcon className="text-success" />
     ) : tone === "warn" ? (
-      <CircleAlertIcon className="text-status-warn" />
+      <CircleAlertIcon className="text-destructive" />
     ) : null
   return (
     <Badge variant={tone === "neutral" ? "secondary" : "outline"} title={title} className={className}>
@@ -170,8 +170,8 @@ export function StatusDot({ state, title }: { state: "ok" | "warn" | "off"; titl
       title={title}
       className={cn(
         "inline-block size-2 shrink-0 rounded-full",
-        state === "ok" && "bg-status-ok",
-        state === "warn" && "bg-status-warn",
+        state === "ok" && "bg-success",
+        state === "warn" && "bg-warning",
         state === "off" && "bg-muted-foreground/40"
       )}
     />
@@ -248,7 +248,7 @@ function FieldShell({
       {children}
       {invalid && invalidText ? (
         <FieldError id={`${id}-error`} className="flex items-start gap-1.5 text-xs">
-          <CircleAlertIcon className="mt-0.5 size-3.5 shrink-0 text-status-warn" aria-hidden="true" />
+          <CircleAlertIcon className="mt-0.5 size-3.5 shrink-0 text-destructive" aria-hidden="true" />
           <span>{invalidText}</span>
         </FieldError>
       ) : (

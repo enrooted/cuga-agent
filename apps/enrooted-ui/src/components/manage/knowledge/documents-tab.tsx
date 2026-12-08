@@ -82,9 +82,9 @@ function UploadRow({
           {isInFlight ? (
             <Spinner aria-label={stateLabel} />
           ) : isSuccess ? (
-            <CheckIcon className="size-4 text-status-ok" aria-hidden="true" />
+            <CheckIcon className="size-4 text-success" aria-hidden="true" />
           ) : isError ? (
-            <CircleAlertIcon className="size-4 text-status-warn" aria-hidden="true" />
+            <CircleAlertIcon className="size-4 text-destructive" aria-hidden="true" />
           ) : isQueued ? (
             <span className="size-2 rounded-full bg-muted-foreground/60" aria-label={t("documents.upload.queued")} role="img" />
           ) : (
@@ -111,14 +111,14 @@ function UploadRow({
           </IconButton>
         )}
       </div>
-      {file.error && <p className="mt-1 ml-7 text-xs break-words text-warn-text">{file.error}</p>}
+      {file.error && <p className="mt-1 ml-7 text-xs break-words text-destructive">{file.error}</p>}
       {/* Thin progress strip anchored to the bottom of the row. */}
       {(isInFlight || isSuccess) && (
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] bg-muted">
           <div
             className={cn(
               "h-full w-full origin-left transition-transform duration-300 ease-out",
-              isSuccess ? "bg-status-ok" : "bg-accent-line"
+              isSuccess ? "bg-success" : "bg-primary-edge"
             )}
             style={{ transform: `scaleX(${stripPct})` }}
           />
@@ -243,7 +243,7 @@ export function DocumentsTab({
         type="button"
         className={cn(
           "flex w-full cursor-pointer flex-col items-center gap-2 rounded-lg border-2 border-dashed p-6 text-center transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
-          isDragOver ? "border-accent-line bg-foreground/8" : "border-border bg-card hover:bg-foreground/5"
+          isDragOver ? "border-primary-edge bg-foreground/8" : "border-border bg-card hover:bg-foreground/5"
         )}
         onDragOver={(e) => {
           e.preventDefault()

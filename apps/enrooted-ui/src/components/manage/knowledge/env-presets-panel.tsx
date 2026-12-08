@@ -150,7 +150,7 @@ export function EnvPresetsPanel({
             <li key={preset.id} className="flex items-center gap-2.5 px-3 py-1.5">
               <span
                 aria-hidden="true"
-                className="inline-flex size-6 shrink-0 items-center justify-center rounded-sm bg-muted text-[0.625rem] font-semibold tracking-wide"
+                className="inline-flex size-6 shrink-0 items-center justify-center rounded-sm bg-muted text-[0.625rem] font-semibold"
               >
                 {providerMonogram(preset.id)}
               </span>

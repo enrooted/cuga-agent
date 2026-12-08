@@ -245,7 +245,7 @@ function MemoryDetail({
                       {usage.conversationLabel}
                     </ReferenceLink>
                   ) : (
-                    <span className="text-body">{usage.conversationLabel}</span>
+                    <span className="text-foreground">{usage.conversationLabel}</span>
                   )}
                   <span className="text-xs text-muted-foreground">
                     {usage.usedLabel}
@@ -272,7 +272,7 @@ function MemoryDetail({
             <AsyncButton
               busy={!!deleting}
               busyLabel={t("detail.deleting")}
-              variant="destructive"
+              variant="outline-destructive"
               size="sm"
               disabled={memory.legalHold}
               onClick={onDelete}
@@ -307,12 +307,12 @@ function SettingsDetail({
     return (
       <section className="flex flex-col gap-2 rounded-lg border p-4">
         <div>
-          <h2 className="font-heading text-sm font-semibold text-foreground">
+          <h2 className="font-heading text-lg/[1.625rem] font-medium text-foreground">
             {settings.id === "save-check"
               ? t("settings.beforeSaving")
               : t("settings.beforeSending")}
           </h2>
-          <p className="text-sm text-body">{settings.description}</p>
+          <p className="text-sm text-foreground">{settings.description}</p>
         </div>
         {settings.plugins?.length ? (
           <ul className="flex flex-col divide-y">
@@ -339,9 +339,9 @@ function SettingsDetail({
                     !plugin.enabled ? (
                       <CircleDashedIcon />
                     ) : plugin.healthy ? (
-                      <CheckIcon className="text-status-ok" />
+                      <CheckIcon className="text-success" />
                     ) : (
-                      <TriangleAlertIcon className="text-status-warn" />
+                      <TriangleAlertIcon className="text-warning" />
                     )
                   }
                 >
@@ -366,7 +366,7 @@ function SettingsDetail({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="font-heading text-base font-semibold text-foreground">
+            <h2 className="font-heading text-base/6 font-medium text-foreground">
               {settings.title}
             </h2>
             <StatusPill status={settings.status} />
@@ -374,7 +374,7 @@ function SettingsDetail({
               {settings.detail}
             </span>
           </div>
-          <p className="text-sm text-body">{t("settings.retention.intro")}</p>
+          <p className="text-sm text-foreground">{t("settings.retention.intro")}</p>
         </div>
         <AsyncButton
           busy={runningRetention}
@@ -394,11 +394,11 @@ function SettingsDetail({
       {policy && (
         <>
           <section className="flex flex-col gap-2 text-sm">
-            <h2 className="font-heading text-sm font-semibold text-foreground">
+            <h2 className="font-heading text-lg/[1.625rem] font-medium text-foreground">
               {t("settings.retention.policyRules")}
             </h2>
             {policy.rules.length ? (
-              <ul className="list-disc pl-5 text-body">
+              <ul className="list-disc pl-5 text-foreground">
                 {policy.rules.map((rule) => (
                   <li key={rule.name}>{formatRule(rule)}</li>
                 ))}
@@ -422,10 +422,10 @@ function SettingsDetail({
             </p>
           )}
           <section className="flex flex-col gap-1 border-t pt-4 text-sm">
-            <h2 className="font-heading text-sm font-semibold text-foreground">
+            <h2 className="font-heading text-lg/[1.625rem] font-medium text-foreground">
               {t("settings.retention.latestRun")}
             </h2>
-            <p className="text-body">
+            <p className="text-foreground">
               {latestRun
                 ? new Date(latestRun.createdAt).toLocaleString(i18n.language)
                 : t("settings.retention.noneRecorded")}
@@ -1039,10 +1039,10 @@ export function MemoryWorkspace({
   const memoryList = (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col items-start gap-1">
-        <h2 className="font-heading text-base font-semibold text-foreground">
+        <h2 className="font-heading text-base/6 font-medium text-foreground">
           {t("list.title")}
         </h2>
-        <p className="text-sm text-body">{t("list.hint")}</p>
+        <p className="text-sm text-foreground">{t("list.hint")}</p>
         {focusEntityIds.length > 0 && (
           <Button
             type="button"
@@ -1142,10 +1142,10 @@ export function MemoryWorkspace({
           <>
             <header className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex min-w-0 flex-col gap-1">
-                <p className="text-[0.6875rem] font-medium tracking-[0.1em] text-link uppercase">
+                <p className="text-xs font-bold text-muted-foreground">
                   {t("header.eyebrow")}
                 </p>
-                <h1 className="truncate text-3xl font-semibold">{agentName}</h1>
+                <h1 className="truncate text-2xl/8 font-semibold">{agentName}</h1>
                 <p className="text-base text-muted-foreground">{t("header.userSubtitle")}</p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -1172,10 +1172,10 @@ export function MemoryWorkspace({
               </div>
             </header>
 
-            <MemoryPreferences className="glass-card rounded-2xl border p-5" />
+            <MemoryPreferences className="bg-card rounded-xl border p-5" />
 
             <div className="flex flex-wrap items-end gap-3">
-              <InputGroup className="glass-card max-w-md min-w-56 flex-1">
+              <InputGroup className="bg-card max-w-md min-w-56 flex-1">
                 <InputGroupAddon>
                   <SearchIcon />
                 </InputGroupAddon>
@@ -1276,13 +1276,13 @@ export function MemoryWorkspace({
           <>
             <header className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex min-w-0 flex-col gap-1">
-                <p className="text-[0.6875rem] font-medium tracking-[0.1em] text-link uppercase">
+                <p className="text-xs font-bold text-muted-foreground">
                   {t("header.eyebrow")}
                 </p>
-                <h1 className="truncate text-3xl font-semibold">
+                <h1 className="truncate text-2xl/8 font-semibold">
                   {t("header.adminTitle")}
                 </h1>
-                <p className="text-sm text-body">{t("header.adminSubtitle")}</p>
+                <p className="text-sm text-foreground">{t("header.adminSubtitle")}</p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <Button
@@ -1355,13 +1355,13 @@ export function MemoryWorkspace({
                       <TabsContent
                         key={category.id}
                         value={category.id}
-                        className="glass-card min-w-0 rounded-xl border p-4"
+                        className="bg-card min-w-0 rounded-xl border p-4"
                       >
                         {category.id === "general" ? (
                           <MemoryPreferences admin />
                         ) : category.id === "filters" ? (
                           <div className="flex flex-col gap-3">
-                            <p className="text-sm text-body">
+                            <p className="text-sm text-foreground">
                               {t("settings.filters.intro")}
                             </p>
                             <p className="text-xs text-muted-foreground">

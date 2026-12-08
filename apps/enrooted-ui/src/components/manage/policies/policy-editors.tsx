@@ -178,7 +178,7 @@ function OptionalNaturalLanguageTrigger({
       />
       <div>
         <Button
-          variant="destructive"
+          variant="outline-destructive"
           size="sm"
           onClick={() => onTriggersChange(triggers.filter((trigger) => trigger.type !== "natural_language"))}
           disabled={disabled}
@@ -416,12 +416,12 @@ export function ToolGuideSummary({ policy, guarded }: { policy: ToolGuidePolicy;
       {guarded &&
         (policy.guards_enabled === false ? (
           <Badge variant="outline">
-            <ShieldOffIcon className="text-status-warn" aria-hidden="true" />
+            <ShieldOffIcon className="text-warning" aria-hidden="true" />
             {t("editor.summary.guardsDisabled")}
           </Badge>
         ) : (
           <Badge variant="outline">
-            <ShieldCheckIcon className="text-status-ok" aria-hidden="true" />
+            <ShieldCheckIcon className="text-success" aria-hidden="true" />
             {t("editor.summary.guarded")}
           </Badge>
         ))}
