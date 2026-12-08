@@ -24,7 +24,7 @@ function useWindowWidth() {
 }
 
 /**
- * Frame of the Manage pages: the same icon rail as the chat, and a glass title
+ * Frame of the Manage pages: the same icon rail as the chat, and a title
  * bar that floats over the page content. The rail's agent menu switches between
  * agents' configuration pages.
  */
@@ -94,13 +94,13 @@ export function ManageShell({
   )
 
   return (
-    <div className="app-backdrop flex h-dvh">
+    <div className="flex h-dvh bg-background">
       <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:rounded-md focus:bg-background focus:p-2">
         {t("shell.skip")}
       </a>
-      {docked && <div className="glass-chrome flex shrink-0">{rail}</div>}
+      {docked && <div data-chrome className="flex shrink-0 bg-sidebar text-sidebar-foreground">{rail}</div>}
       <main id="main-content" tabIndex={-1} className="relative flex min-w-0 flex-1 flex-col outline-none">
-        <div className="glass-chrome absolute inset-x-0 top-0 z-20 flex h-12 items-center gap-2 border-b px-3">
+        <div data-chrome className="absolute inset-x-0 top-0 z-20 flex h-14 items-center gap-2 border-b bg-topbar px-4 text-topbar-foreground">
           {!docked && (
             <Button variant="ghost" size="icon-sm" aria-label={t("shell.openNav")} className="text-muted-foreground" onClick={() => setNavOpen(true)}>
               <MenuIcon />
@@ -115,7 +115,7 @@ export function ManageShell({
 
       {!docked && (
         <Sheet open={navOpen} onOpenChange={setNavOpen}>
-          <SheetContent side="left" showCloseButton={false} initialFocus={false} className="w-56 flex-row gap-0 p-0">
+          <SheetContent data-chrome side="left" showCloseButton={false} initialFocus={false} className="w-56 flex-row gap-0 bg-sidebar p-0 text-sidebar-foreground">
             <SheetTitle className="sr-only">{t("shell.nav")}</SheetTitle>
             <SheetDescription className="sr-only">{t("shell.navDescription")}</SheetDescription>
             {rail}

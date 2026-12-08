@@ -195,7 +195,7 @@ function ToolsConfigInner({
                     {isBuiltIn && <Badge variant="outline">{tr("toolsList.builtIn")}</Badge>}
                     {isConnected && (
                       <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                        <CircleCheckIcon className="size-3.5 text-status-ok" aria-hidden="true" />
+                        <CircleCheckIcon className="size-3.5 text-success" aria-hidden="true" />
                         {tr("toolsList.connected")}
                       </span>
                     )}

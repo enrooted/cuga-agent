@@ -95,7 +95,7 @@ export function RunStatusTag({ status }: { status?: string }) {
 export const STUDIO_GRID = "grid grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-4"
 
 export function StudioCard({ className, ...props }: React.ComponentProps<"article">) {
-  return <article className={cn("glass-card flex min-h-36 flex-col gap-2 rounded-xl border p-4", className)} {...props} />
+  return <article className={cn("bg-card flex min-h-36 flex-col gap-2 rounded-xl border p-4", className)} {...props} />
 }
 export function CardHead({ className, ...props }: React.ComponentProps<"div">) {
   return <div className={cn("flex items-center justify-between gap-2", className)} {...props} />

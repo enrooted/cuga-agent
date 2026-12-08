@@ -20,7 +20,7 @@ function ExampleList({ title, examples, tone }: { title: string; examples: strin
   const { t } = useTranslation("policies")
   return (
     <section className="flex flex-col gap-2">
-      <h3 className="text-[0.6875rem] font-medium tracking-[0.1em] text-link uppercase">{title}</h3>
+      <h3 className="text-xs font-bold text-muted-foreground">{title}</h3>
       {examples.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t("guardDialog.none")}</p>
       ) : (
@@ -30,7 +30,7 @@ function ExampleList({ title, examples, tone }: { title: string; examples: strin
               key={`${i}-${example}`}
               className={cn(
                 "rounded-r-md border-l-[3px] px-3 py-2 text-sm leading-normal text-foreground",
-                tone === "warn" ? "border-status-warn bg-status-warn/10" : "border-status-ok bg-status-ok/10"
+                tone === "warn" ? "border-warning bg-warning/10" : "border-success bg-success/10"
               )}
             >
               {example}
@@ -102,7 +102,7 @@ export function ToolGuardDialog({
                     <ExampleList title={t("guardDialog.violating")} examples={guard.violating_examples ?? []} tone="warn" />
                     <ExampleList title={t("guardDialog.compliance")} examples={guard.compliance_examples ?? []} tone="ok" />
                     <section className="flex flex-col gap-2">
-                      <h3 className="text-[0.6875rem] font-medium tracking-[0.1em] text-link uppercase">{t("guardDialog.policyCode")}</h3>
+                      <h3 className="text-xs font-bold text-muted-foreground">{t("guardDialog.policyCode")}</h3>
                       <pre
                         className="overflow-x-auto rounded-md border bg-muted p-4 font-mono text-[0.8rem] leading-relaxed whitespace-pre text-foreground"
                         tabIndex={0}

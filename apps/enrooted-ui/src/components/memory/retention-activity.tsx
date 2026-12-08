@@ -454,7 +454,7 @@ export function CollectionActivity({
 
           <TabsContent value="awaiting" className="flex flex-col gap-3 pt-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-body">{t("activity.awaitingIntro")}</p>
+              <p className="text-foreground">{t("activity.awaitingIntro")}</p>
               {!loading && !error && (
                 <span
                   aria-live="polite"
@@ -465,7 +465,7 @@ export function CollectionActivity({
               )}
             </div>
             <div role="toolbar" aria-label={t("activity.controlsLabel")}>
-              <InputGroup className="glass-card max-w-md">
+              <InputGroup className="bg-card max-w-md">
                 <InputGroupAddon>
                   <SearchIcon />
                 </InputGroupAddon>
@@ -545,7 +545,7 @@ export function CollectionActivity({
                               }
                               icon={
                                 item.status === "held" ? (
-                                  <LockIcon className="text-status-warn" />
+                                  <LockIcon className="text-warning" />
                                 ) : item.status === "review" ? (
                                   <EyeIcon className="text-link" />
                                 ) : (
@@ -603,7 +603,7 @@ export function CollectionActivity({
             >
               <h2
                 id="memory-recent-outcomes"
-                className="font-heading text-sm font-semibold text-foreground"
+                className="font-heading text-lg/[1.625rem] font-medium text-foreground"
               >
                 {t("activity.recentOutcomes")}
               </h2>
@@ -649,7 +649,7 @@ export function CollectionActivity({
               aria-label={t("activity.runsLabel")}
               className="flex flex-col gap-2"
             >
-              <h2 className="font-heading text-sm font-semibold text-foreground">
+              <h2 className="font-heading text-lg/[1.625rem] font-medium text-foreground">
                 {t("activity.runs")}
               </h2>
               <p className="text-muted-foreground">{t("activity.runsIntro")}</p>

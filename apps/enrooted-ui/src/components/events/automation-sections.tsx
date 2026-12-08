@@ -37,7 +37,7 @@ import {
 import i18n from "@/i18n"
 import * as api from "@/lib/events/api"
 
-const PRE = "rounded-lg border bg-background/60 p-3 font-sans text-[0.8125rem] leading-normal break-words whitespace-pre-wrap text-body"
+const PRE = "rounded-lg border bg-background/60 p-3 font-sans text-[0.8125rem] leading-normal break-words whitespace-pre-wrap text-foreground"
 
 /**
  * Walk the AP flow's trigger → nextAction chain into a flat step list, then
@@ -83,7 +83,7 @@ function FlowDetail({ detail }: { detail: Rec }) {
       <Muted className="text-[0.8125rem]">{s.prompt}</Muted>
       <h4 className="text-sm font-semibold">{t("flows.detail.stepsHeading")}</h4>
       {ap ? (
-        <ol className="list-decimal pl-5 text-[0.8125rem] text-body">
+        <ol className="list-decimal pl-5 text-[0.8125rem] text-foreground">
           {steps.map((st, i) => (
             <li key={i} className="mb-1">
               <strong>{st.name}</strong> {st.piece && <code className="rounded-sm bg-muted px-1">{String(st.piece).replace("@activepieces/piece-", "")}</code>}
@@ -203,7 +203,7 @@ export function FlowsSection({ refresh }: { refresh: number }) {
                   {paused ? <PlayIcon data-icon="inline-start" /> : <PauseIcon data-icon="inline-start" />}
                   {paused ? t("flows.resume") : t("flows.pause")}
                 </Button>
-                <Button size="sm" variant="destructive" disabled={busy === s.id} aria-label={t("flows.deleteFlowNamed", { name: flowLabel })} onClick={() => void del(s.id, flowLabel)}>
+                <Button size="sm" variant="outline-destructive" disabled={busy === s.id} aria-label={t("flows.deleteFlowNamed", { name: flowLabel })} onClick={() => void del(s.id, flowLabel)}>
                   <Trash2Icon data-icon="inline-start" />
                   {t("common:action.delete")}
                 </Button>
@@ -347,8 +347,8 @@ export function DashboardSection({ refresh }: { refresh: number }) {
           </div>
           <dl className="flex flex-wrap gap-3">
             {tiles.map(([label, value]) => (
-              <div key={label} className="glass-card flex min-w-28 flex-col-reverse rounded-xl border px-4 py-3">
-                <dt className="text-xs tracking-wide text-muted-foreground uppercase">{label}</dt>
+              <div key={label} className="bg-card flex min-w-28 flex-col-reverse rounded-xl border px-4 py-3">
+                <dt className="text-xs text-muted-foreground">{label}</dt>
                 <dd className="text-2xl leading-tight font-semibold tabular-nums">{value ?? 0}</dd>
               </div>
             ))}
@@ -360,7 +360,7 @@ export function DashboardSection({ refresh }: { refresh: number }) {
               {t("dashboard.noWatchersBody")}
             </Notice>
           ) : (
-            <div className="glass-card rounded-xl border">
+            <div className="bg-card rounded-xl border">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -429,7 +429,7 @@ export function DashboardSection({ refresh }: { refresh: number }) {
               {t("dashboard.noRunsBody")}
             </Notice>
           ) : (
-            <div className="glass-card rounded-xl border">
+            <div className="bg-card rounded-xl border">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -585,7 +585,7 @@ export function RunsSection({ refresh }: { refresh: number }) {
               {t("runs.noRunsBody")}
             </Notice>
           ) : (
-            <div className="glass-card rounded-xl border">
+            <div className="bg-card rounded-xl border">
               <Table>
                 <TableHeader>
                   <TableRow>

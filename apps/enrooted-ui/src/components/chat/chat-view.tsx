@@ -171,7 +171,7 @@ export function ChatView({
   const showHomescreen = !isReadonly && !busy && chat.messages.length === 0 && (hs.isOn ?? true)
   const inputDisabled = isReadonly || busy
 
-  // The transcript scrolls underneath the (glass) composer: keep its bottom
+  // The transcript scrolls underneath the composer: keep its bottom
   // padding in step with the composer's height (attachments, multi-line text).
   const rootRef = React.useRef<HTMLDivElement>(null)
   const composerRef = React.useRef<HTMLDivElement>(null)
@@ -217,7 +217,7 @@ export function ChatView({
       }}
     >
       {/* Chat header: conversation title + agent, restart, panel toggles. */}
-      <div className="glass-chrome absolute inset-x-0 top-0 z-20 flex h-12 items-center gap-2 border-b px-3">
+      <div data-chrome className="absolute inset-x-0 top-0 z-20 flex h-14 items-center gap-2 border-b bg-topbar px-4 text-topbar-foreground">
         {headerStart}
         <h1 className="min-w-0 truncate text-sm font-medium">{title}</h1>
         <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">{profile.nickname}</span>
@@ -253,7 +253,7 @@ export function ChatView({
           suggestions sit together in the middle; otherwise the transcript fills
           the space and the composer rests at the bottom. The composer keeps its
           place in the tree in both cases, so it never remounts. */}
-      {banner && <div className="glass-chrome absolute inset-x-0 top-12 z-10 border-b">{banner}</div>}
+      {banner && <div className="absolute inset-x-0 top-14 z-10 border-b bg-background">{banner}</div>}
 
       <div className={cn("flex min-h-0 flex-1 flex-col", showHomescreen && "justify-center overflow-y-auto pt-12 pb-[8vh]")}>
         <div className={cn(!showHomescreen && "relative min-h-0 flex-1")}>
@@ -270,11 +270,11 @@ export function ChatView({
               <Skeleton className="ml-auto h-10 w-2/5" />
             </div>
           ) : showHomescreen ? (
-            <div className="rise-in mx-auto flex max-w-2xl flex-col items-center gap-5 px-6 pb-8 text-center">
-              <span className="mark-halo">
+            <div className=" mx-auto flex max-w-2xl flex-col items-center gap-5 px-6 pb-8 text-center">
+              <span className="">
                 <AgentMark className="size-14" />
               </span>
-              <h2 className="text-3xl font-semibold text-balance sm:text-[2.125rem] sm:leading-tight">{hs.greeting ?? t("home.greeting")}</h2>
+              <h2 className="text-2xl/8 font-semibold text-balance">{hs.greeting ?? t("home.greeting")}</h2>
             </div>
           ) : (
             <MessageScrollerProvider autoScroll>
@@ -343,11 +343,11 @@ export function ChatView({
         </div>
 
         {showHomescreen && (
-          <div className="rise-in rise-in-1 mx-auto flex w-full max-w-2xl flex-col gap-8 px-4 pt-5">
+          <div className=" mx-auto flex w-full max-w-2xl flex-col gap-8 px-4 pt-5">
             {starters.length > 0 && (
               <div className="flex flex-wrap justify-center gap-2">
                 {starters.map((label) => (
-                  <Button key={label} variant="outline" className="h-auto min-h-9 max-w-full rounded-full px-4 py-1.5 whitespace-normal shadow-(--shadow-card)" onClick={() => void chat.send(label)}>
+                  <Button key={label} variant="outline" className="h-auto min-h-9 max-w-full rounded-full px-4 py-1.5 whitespace-normal" onClick={() => void chat.send(label)}>
                     {label}
                     <ArrowUpRightIcon data-icon="inline-end" className="text-muted-foreground" />
                   </Button>
@@ -356,7 +356,7 @@ export function ChatView({
             )}
             {recent.length > 0 && (
               <section aria-label={t("view.recentConversations")}>
-                <h3 className="px-2 pb-1 text-[0.6875rem] font-medium tracking-[0.1em] text-link uppercase">{t("view.recent")}</h3>
+                <h3 className="px-2 pb-1 text-xs font-bold text-muted-foreground">{t("view.recent")}</h3>
                 <ul className="flex flex-col gap-px">
                   {recent.map((r) => (
                     <li key={r.id}>
@@ -364,7 +364,7 @@ export function ChatView({
                         type="button"
                         title={r.title}
                         onClick={() => onSelectRecent?.(r.id)}
-                        className="flex h-8 w-full items-center gap-3 rounded-md px-2 text-left text-sm text-body outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+                        className="flex h-8 w-full items-center gap-3 rounded-md px-2 text-left text-sm text-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         <span className="min-w-0 flex-1 truncate">{r.title}</span>
                         <span className="shrink-0 text-xs text-muted-foreground">{r.time}</span>

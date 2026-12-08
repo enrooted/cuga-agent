@@ -550,9 +550,9 @@ export function EmbeddingSection({
               tone={accel.fallback_to_cpu ? "warn" : accel.embedding_relevant ? "ok" : "neutral"}
               icon={
                 accel.fallback_to_cpu ? (
-                  <CircleAlertIcon className="text-status-warn" />
+                  <CircleAlertIcon className="text-destructive" />
                 ) : accel.embedding_relevant ? (
-                  <CheckIcon className="text-status-ok" />
+                  <CheckIcon className="text-success" />
                 ) : (
                   false
                 )

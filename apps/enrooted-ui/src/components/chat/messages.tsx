@@ -240,7 +240,7 @@ export function UserMessageView({
           </AttachmentGroup>
         )}
         <Bubble align="end" variant="secondary">
-          <BubbleContent className="rounded-2xl rounded-br-sm whitespace-pre-wrap">
+          <BubbleContent className="rounded-xl rounded-br-sm whitespace-pre-wrap">
             <CommandText text={message.text} known={knownCommands} />
           </BubbleContent>
         </Bubble>

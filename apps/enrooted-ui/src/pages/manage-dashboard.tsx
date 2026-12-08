@@ -192,7 +192,7 @@ export function ManageDashboard() {
   }, [])
 
   const createButton = agentRegistry && (
-    <Button size="lg" className="px-3.5 shadow-(--shadow-card)" onClick={() => setShowCreate(true)}>
+    <Button size="lg" className="px-3.5" onClick={() => setShowCreate(true)}>
       <PlusIcon data-icon="inline-start" />
       {t("dashboard.createAgent")}
     </Button>
@@ -207,17 +207,17 @@ export function ManageDashboard() {
     >
       <div className="min-h-0 flex-1 overflow-y-auto pt-12">
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-8 sm:px-8 sm:py-12">
-          <header className="rise-in flex flex-wrap items-end justify-between gap-4">
+          <header className=" flex flex-wrap items-end justify-between gap-4">
             <div className="flex min-w-0 flex-col gap-2">
-              <p className="text-[0.6875rem] font-medium tracking-[0.1em] text-link uppercase">{t("dashboard.eyebrow")}</p>
-              <h2 className="text-3xl font-semibold sm:text-[2.125rem] sm:leading-tight">{t("dashboard.title")}</h2>
+              <p className="text-xs font-bold text-muted-foreground">{t("dashboard.eyebrow")}</p>
+              <h2 className="text-2xl/8 font-semibold">{t("dashboard.title")}</h2>
               <p className="text-base text-muted-foreground">{t("dashboard.intro")}</p>
             </div>
             {createButton}
           </header>
 
           <div className="flex flex-wrap items-center gap-3">
-            <InputGroup className="glass-card h-10 max-w-md flex-1 rounded-xl">
+            <InputGroup className="bg-card h-10 max-w-md flex-1 rounded-xl">
               <InputGroupAddon>
                 <SearchIcon />
               </InputGroupAddon>
@@ -238,7 +238,7 @@ export function ManageDashboard() {
           {loading && (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label={t("dashboard.loading")}>
               {Array.from({ length: 3 }).map((_, i) => (
-                <Skeleton key={i} className="h-52 rounded-2xl" />
+                <Skeleton key={i} className="h-52 rounded-xl" />
               ))}
             </div>
           )}
@@ -252,7 +252,7 @@ export function ManageDashboard() {
           {!loading &&
             !error &&
             groups.map((group) => (
-              <section key={group.id} aria-labelledby={`manage-${group.id}-heading`} className="rise-in rise-in-1 flex flex-col gap-4">
+              <section key={group.id} aria-labelledby={`manage-${group.id}-heading`} className=" flex flex-col gap-4">
                 <div>
                   <div className="flex items-center gap-2">
                     <h3 id={`manage-${group.id}-heading`} className="text-base font-medium">
@@ -264,7 +264,7 @@ export function ManageDashboard() {
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   {group.agents.map((agent) => (
-                    <article key={agent.id} className="card-interactive glass-card flex flex-col gap-4 rounded-2xl border p-5">
+                    <article key={agent.id} className="bg-card transition-colors hover:bg-accent flex flex-col gap-4 rounded-xl border p-5">
                       <div className="flex items-start gap-3">
                         <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/12 text-link ring-1 ring-primary/20 [&_svg]:size-5" aria-hidden>
                           {agent.kind === "supervisor" ? <WorkflowIcon /> : <BotIcon />}
@@ -275,7 +275,7 @@ export function ManageDashboard() {
                         </div>
                         <Badge variant="outline" className="shrink-0">{agent.kind === "supervisor" ? t("kind.supervisor") : t("kind.single")}</Badge>
                       </div>
-                      <p className="line-clamp-3 min-h-10 text-sm text-body">{agent.description}</p>
+                      <p className="line-clamp-3 min-h-10 text-sm text-foreground">{agent.description}</p>
                       <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                         <span className="flex items-center gap-1.5 rounded-full bg-foreground/5 px-2 py-1">
                           <WrenchIcon className="size-3.5" /> {t("dashboard.tools", { count: agent.tools_count })}
@@ -326,7 +326,7 @@ export function ManageDashboard() {
                     <button
                       type="button"
                       onClick={() => setShowCreate(true)}
-                      className="group flex min-h-44 flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-input p-5 text-center outline-none transition-colors hover:border-accent-line hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50"
+                      className="group flex min-h-44 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-input p-5 text-center outline-none transition-colors hover:border-primary-edge hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50"
                     >
                       <span className="flex size-10 items-center justify-center rounded-xl bg-foreground/5 text-muted-foreground transition-colors group-hover:bg-primary/15 group-hover:text-link" aria-hidden>
                         <PlusIcon className="size-5" />
@@ -340,9 +340,9 @@ export function ManageDashboard() {
             ))}
 
           {!loading && !error && agents.length > 0 && filtered.length === 0 && (
-            <div className="glass-card flex flex-col items-start gap-2 rounded-2xl border p-6">
+            <div className="bg-card flex flex-col items-start gap-2 rounded-xl border p-6">
               <h3 className="text-base font-medium">{t("dashboard.noMatch.title")}</h3>
-              <p className="text-sm text-body">{t("dashboard.noMatch.body")}</p>
+              <p className="text-sm text-foreground">{t("dashboard.noMatch.body")}</p>
               <Button variant="ghost" size="sm" onClick={() => setQuery("")}>
                 {t("dashboard.noMatch.clear")}
               </Button>

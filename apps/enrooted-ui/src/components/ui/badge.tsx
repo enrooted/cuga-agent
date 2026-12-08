@@ -4,20 +4,28 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 
 const badgeVariants = cva(
-  "group/badge inline-flex h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-4xl border border-transparent px-2 py-0.5 text-xs font-medium whitespace-nowrap transition-all focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&>svg]:pointer-events-none [&>svg]:size-3!",
+  "group/badge inline-flex h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-full border border-transparent px-2 py-0.5 text-xs font-medium whitespace-nowrap transition-all has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&>svg]:pointer-events-none [&>svg]:size-3!",
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground [a]:hover:bg-primary/80",
+        default: "border-primary-edge bg-primary text-primary-foreground [a]:hover:bg-primary/90",
         secondary:
           "bg-secondary text-secondary-foreground [a]:hover:bg-secondary/80",
-        destructive:
-          "bg-destructive/10 text-warn-text focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:focus-visible:ring-destructive/40 [a]:hover:bg-destructive/20",
         outline:
-          "border-border text-foreground [a]:hover:bg-muted [a]:hover:text-muted-foreground",
-        ghost:
-          "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
-        link: "text-primary underline-offset-4 hover:underline",
+          "border-input text-foreground [a]:hover:bg-accent",
+        ghost: "text-foreground hover:bg-accent",
+        link: "text-link underline underline-offset-4",
+        // Status: icon + label + tint. The colour sits on the icon and the
+        // tint; the label stays in --foreground. Never colour alone.
+        success: "bg-success-subtle text-foreground [&>svg]:text-success",
+        warning: "bg-warning-subtle text-foreground [&>svg]:text-warning",
+        destructive: "bg-destructive-subtle text-foreground [&>svg]:text-destructive",
+        info: "bg-info-subtle text-foreground [&>svg]:text-info",
+        neutral: "bg-muted text-foreground [&>svg]:text-muted-foreground",
+        "not-reported":
+          "border-dashed border-input bg-transparent text-muted-foreground [&>svg]:text-muted-foreground",
+        // Versions, digests: mono, outline. Never shortened or reformatted.
+        version: "border-input bg-transparent font-mono font-normal text-foreground",
       },
     },
     defaultVariants: {

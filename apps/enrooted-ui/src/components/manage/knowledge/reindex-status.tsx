@@ -66,14 +66,14 @@ function ReindexProgressTile({ progress }: { progress: ReindexProgress }) {
         <div
           className={cn(
             "h-full rounded-full transition-[width] duration-300 ease-out",
-            progress.failed > 0 ? "bg-status-warn" : "bg-accent-line"
+            progress.failed > 0 ? "bg-warning" : "bg-primary-edge"
           )}
           style={{ width: `${pct}%` }}
         />
       </div>
       {/* Per-file status list */}
       <div className="flex flex-col">
-        <div className="flex justify-between border-b pb-1.5 text-[0.6875rem] tracking-wider text-muted-foreground uppercase">
+        <div className="flex justify-between border-b pb-1.5 text-[0.6875rem] text-muted-foreground">
           <span>{t("reindex.columnDocument")}</span>
           <span>{t("reindex.columnStatus")}</span>
         </div>
@@ -84,9 +84,9 @@ function ReindexProgressTile({ progress }: { progress: ReindexProgress }) {
             return (
               <li key={task.task_id} className="flex items-start gap-2.5 py-1.5">
                 <span className="mt-0.5 inline-flex size-4 shrink-0 items-center justify-center" aria-hidden="true">
-                  {task.status === "completed" && <CheckIcon className="size-3.5 text-status-ok" />}
+                  {task.status === "completed" && <CheckIcon className="size-3.5 text-success" />}
                   {(task.status === "failed" || task.status === "cancelled") && (
-                    <CircleAlertIcon className="size-3.5 text-status-warn" />
+                    <CircleAlertIcon className="size-3.5 text-destructive" />
                   )}
                   {task.status === "running" && <Spinner className="size-3.5" />}
                   {task.status === "pending" && <MinusIcon className="size-3.5 text-muted-foreground" />}
@@ -99,7 +99,7 @@ function ReindexProgressTile({ progress }: { progress: ReindexProgress }) {
                     <span className="text-xs text-muted-foreground">{progressLabel}</span>
                   )}
                   {task.status === "failed" && taskError && (
-                    <span className="text-xs break-words text-warn-text">{taskError}</span>
+                    <span className="text-xs break-words text-destructive">{taskError}</span>
                   )}
                 </span>
                 <StatusBadge tone={taskTone(task.status)} icon={false}>

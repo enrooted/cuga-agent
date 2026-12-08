@@ -250,7 +250,7 @@ export function SetupSection({ refresh }: { refresh: number }) {
             ) : (
               <ul className="flex flex-col gap-1">
                 {creds.map((c) => (
-                  <li key={c.key} className="flex flex-wrap items-center gap-1.5 text-[0.8125rem] text-body">
+                  <li key={c.key} className="flex flex-wrap items-center gap-1.5 text-[0.8125rem] text-foreground">
                     <Tag tone={c.present ? "ok" : c.required ? "warn" : "neutral"}>{c.present ? t("setup.credConfigured") : c.required ? t("setup.credSetUp") : t("setup.credOptional")}</Tag>
                     <Tag>{c.scope === "tenant" ? t("setup.tenant") : t("setup.user")}</Tag>
                     <code className="rounded-sm bg-muted px-1">{c.key}</code> — {c.label} <span className="text-muted-foreground">({c.where})</span>
@@ -281,7 +281,7 @@ export function SetupSection({ refresh }: { refresh: number }) {
                 })}
               </div>
             )}
-            <ol className="list-decimal pl-5 text-[0.8125rem] text-body">
+            <ol className="list-decimal pl-5 text-[0.8125rem] text-foreground">
               {(g.steps || []).map((s: string, i: number) => (
                 <li key={i} className="my-1">
                   {s}
@@ -290,7 +290,7 @@ export function SetupSection({ refresh }: { refresh: number }) {
             </ol>
             {g.note && (
               <Muted className="flex items-start gap-1.5 text-xs">
-                <TriangleAlertIcon className="mt-0.5 size-3.5 shrink-0 text-status-warn" aria-label={t("setup.note")} />
+                <TriangleAlertIcon className="mt-0.5 size-3.5 shrink-0 text-warning" aria-label={t("setup.note")} />
                 <span>{g.note}</span>
               </Muted>
             )}

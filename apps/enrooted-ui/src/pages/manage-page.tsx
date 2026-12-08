@@ -3,7 +3,7 @@
  * cuga-agent/src/frontend_workspaces/frontend/src/ManagePage.tsx
  * (Copyright IBM Corp., Apache-2.0). The state, loading, autosave and publish
  * logic is the original's, unchanged; only the view is new (shadcn/ui in the
- * enrooted glass design instead of Carbon).
+ * root ai design reference instead of Carbon).
  */
 /* eslint-disable @typescript-eslint/no-explicit-any, react-hooks/immutability, no-empty --
    ported logic kept verbatim so it stays comparable with upstream */
@@ -1471,7 +1471,7 @@ export function ManagePage() {
       }
       title={
         <>
-          <span className="hidden text-[0.6875rem] font-medium tracking-[0.1em] text-link uppercase sm:inline">{t("header.eyebrow")}</span>
+          <span className="hidden text-xs font-bold text-muted-foreground sm:inline">{t("header.eyebrow")}</span>
           <h1 className="truncate text-sm font-medium">{displayName}</h1>
         </>
       }
@@ -2101,7 +2101,7 @@ export function ManagePage() {
                                 <SparklesIcon className="size-4 text-link" />
                                 <span className="text-sm font-bold">{skill.name}</span>
                                 <Badge variant="outline" className="ml-auto">
-                                  <span className="size-1.5 rounded-full bg-status-ok" /> {t("skills.active")}
+                                  <span className="size-1.5 rounded-full bg-success" /> {t("skills.active")}
                                 </Badge>
                               </div>
                               <p className="text-xs leading-snug text-muted-foreground">
@@ -2215,7 +2215,7 @@ export function ManagePage() {
                 </Section>
 
                 <Section id="policies" title={t("policies.section")}>
-                  <p className="text-sm text-body">
+                  <p className="text-sm text-foreground">
                     {policiesEnabled ? t("policies.defined", { count: summary.total }) : t("policies.disabled")}
                   </p>
                   {policiesEnabled && summary.total > 0 && (
@@ -2236,7 +2236,7 @@ export function ManagePage() {
                 </Section>
 
                 <Section id="knowledge" title={t("knowledge.section")}>
-                  <p className="flex items-center gap-2 text-sm text-body">
+                  <p className="flex items-center gap-2 text-sm text-foreground">
                     <span
                       aria-hidden
                       className={cn(
@@ -2244,8 +2244,8 @@ export function ManagePage() {
                         knowledgeHealthStatus === "starting" || knowledgeHealthy === null || knowledgeHealthStatus === "disabled"
                           ? "bg-muted-foreground"
                           : knowledgeHealthy
-                            ? "bg-status-ok"
-                            : "bg-status-warn"
+                            ? "bg-success"
+                            : "bg-warning"
                       )}
                     />
                     {knowledgeHealthStatus === "starting" || knowledgeHealthy === null
@@ -2296,7 +2296,7 @@ export function ManagePage() {
                             onClick={() => loadVersion(v.version)}
                           >
                             <Badge variant="secondary">v{v.version}</Badge>
-                            <span className="truncate text-body">{new Date(v.created_at).toLocaleString(i18n.language)}</span>
+                            <span className="truncate text-foreground">{new Date(v.created_at).toLocaleString(i18n.language)}</span>
                             <span className="ml-auto hidden text-xs text-muted-foreground group-hover:inline group-focus-visible:inline">{t("history.setCurrent")}</span>
                           </button>
                           {iconButton(t("history.viewJson", { version: v.version }), <FileJsonIcon />, () => {
@@ -2316,7 +2316,7 @@ export function ManagePage() {
           </div>
 
           {/* ── save bar ───────────────────────────────────────────────── */}
-          <div className="glass-chrome flex shrink-0 flex-col gap-2 border-t px-4 py-3">
+          <div className="flex shrink-0 flex-col gap-2 border-t bg-card px-4 py-3">
             <input ref={fileInputRef} type="file" accept=".json,application/json" className="hidden" aria-label={t("saveBar.importLabel")} onChange={handleImportJson} />
             <div className="flex items-center gap-2">
               <Button variant="outline" onClick={() => fileInputRef.current?.click()}>
@@ -2360,7 +2360,7 @@ export function ManagePage() {
                     const diverged = isDivergedFromLive(knowledgeConfig, liveKnowledge);
                     const label = (
                       <>
-                        <span aria-hidden className={cn("size-1.5 rounded-full", diverged ? "bg-status-warn" : "bg-status-ok")} />
+                        <span aria-hidden className={cn("size-1.5 rounded-full", diverged ? "bg-warning" : "bg-success")} />
                         {liveKnowledge.version != null
                           ? t("saveBar.liveVersion", {
                               provider: liveKnowledge.provider,

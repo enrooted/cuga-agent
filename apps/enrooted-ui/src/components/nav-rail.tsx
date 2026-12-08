@@ -20,7 +20,7 @@ import {
 import { Separator } from "@/components/ui/separator"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { AgentMark } from "@/components/agent-mark"
-import { ThemeToggle } from "@/components/theme-toggle"
+import { ThemeRadioGroup, ThemeToggle } from "@/components/theme-toggle"
 import type { ChatAgentOption } from "@/components/agent-panel"
 import { useAuth } from "@/hooks/use-auth"
 import { setLanguage, type Language } from "@/i18n"
@@ -36,7 +36,7 @@ function initials(name?: string, email?: string) {
   return email ? email[0].toUpperCase() : null
 }
 
-/** One 36 px control in the rail, with its name in a tooltip on the right. */
+/** One 40 px control in the rail, with its name in a tooltip on the right. Selected: --sidebar-accent and aria-current. */
 function RailItem({
   label,
   selected,
@@ -57,8 +57,9 @@ function RailItem({
             variant="ghost"
             size="icon-lg"
             aria-label={label}
-            className={cn("text-muted-foreground [&_svg:not([class*='size-'])]:size-[19px]", "aria-expanded:bg-transparent aria-expanded:text-muted-foreground",
-              selected && "bg-foreground/8 text-foreground hover:bg-foreground/12 aria-expanded:bg-foreground/8 aria-expanded:text-foreground"
+            aria-current={selected && render ? "page" : undefined}
+            className={cn("rounded-md text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground aria-expanded:bg-transparent",
+              selected && "bg-sidebar-accent text-sidebar-accent-foreground aria-expanded:bg-sidebar-accent"
             )}
             render={render}
             {...props}
@@ -74,7 +75,7 @@ function RailItem({
 
 /**
  * Icon rail on the far left (layout after OpenClaw's Control UI): the active
- * agent on top (opens the agent menu), the accented "+" for a new
+ * agent on top (opens the agent menu), the "+" for a new
  * conversation, the views, and theme + account at the bottom. Replaces the
  * Carbon UI's top bar (CugaHeader). /manage is CUGA's own Agents app, proxied
  * by nginx, so it is a plain link.
@@ -99,7 +100,7 @@ export function NavRail({
   agentOptions: ChatAgentOption[]
   showSwitcher: boolean
   onSwitchAgent: (agentId: string) => void
-  /** The accented + under the agent picture. Omit to hide it. */
+  /** The + under the agent picture. Omit to hide it. */
   onNew?: () => void
   newLabel?: string
   /** Which part of the app the rail sits in: decides what is selected and what the chat item does. */
@@ -139,7 +140,7 @@ export function NavRail({
   const ini = initials(user?.name, user?.email ?? user?.sub)
 
   return (
-    <nav aria-label={brandName} className={cn("flex w-13 shrink-0 flex-col items-center gap-2 border-r px-1 py-2", className)}>
+    <nav aria-label={t("nav.main")} className={cn("flex w-13 shrink-0 flex-col items-center gap-2 border-r border-sidebar-border px-1 py-2", className)}>
       <DropdownMenu>
         <Tooltip>
           <TooltipTrigger
@@ -181,7 +182,7 @@ export function NavRail({
 
       {onNew && (
         <Tooltip>
-          <TooltipTrigger render={<Button size="icon-lg" aria-label={addLabel} onClick={onNew} />}>
+          <TooltipTrigger render={<Button variant="secondary" size="icon-lg" aria-label={addLabel} onClick={onNew} />}>
             <PlusIcon className="size-5" />
           </TooltipTrigger>
           <TooltipContent side="right">{addLabel}</TooltipContent>
@@ -222,7 +223,7 @@ export function NavRail({
       )}
 
       <div className="mt-auto flex flex-col items-center gap-2">
-        <ThemeToggle side="right" />
+        <ThemeToggle side="right" className="text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground max-md:hidden" />
         {/* Account: who is signed in, language, and sign out (as in the enrooted Context UI). */}
         <DropdownMenu>
           <Tooltip>
@@ -248,6 +249,8 @@ export function NavRail({
                 </DropdownMenuLabel>
               )}
             </DropdownMenuGroup>
+            <DropdownMenuSeparator />
+            <ThemeRadioGroup />
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
               <DropdownMenuLabel className="flex items-center gap-2">

@@ -660,18 +660,19 @@ export function ChatPage() {
 
   // Layout after OpenClaw's Control UI: icon rail · conversation list · chat · side panel.
   return (
-    <div className="app-backdrop flex h-dvh">
+    <div className="flex h-dvh bg-background">
       <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:rounded-md focus:bg-background focus:p-2">
         {t("page.skipToContent")}
       </a>
-      {/* Navigation chrome (rail + list) is one glass surface over the backdrop. */}
-      {leftDocked && <div className="glass-chrome flex shrink-0">{rail}</div>}
+      {/* Navigation chrome (rail + list): navy in the Mixed theme (data-chrome). */}
+      {leftDocked && <div data-chrome className="flex shrink-0 bg-sidebar text-sidebar-foreground">{rail}</div>}
       {leftDocked && (
         <aside
+          data-chrome
           id="chat-conversations-panel"
           aria-label={t("common:conversations.title")}
           className={cn(
-            "glass-chrome shrink-0 overflow-hidden border-r transition-[width] duration-200",
+            "shrink-0 overflow-hidden border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-[width] duration-200",
             leftOpen && activeView === "chat" ? "w-68" : "w-0 border-r-0"
           )}
         >
@@ -713,7 +714,7 @@ export function ChatPage() {
             banner={
               threadUnavailable ? (
                 <div role="status" className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-2 text-sm">
-                  <TriangleAlertIcon className="size-4 shrink-0 text-status-warn" aria-hidden />
+                  <TriangleAlertIcon className="size-4 shrink-0 text-warning" aria-hidden />
                   <span className="flex-1">
                     {t("page.banner.unavailable")}
                   </span>
@@ -722,7 +723,7 @@ export function ChatPage() {
                   </Button>
                 </div>
               ) : selectedThread?.status === "legacy" || selectedThread?.status === "external" ? (
-                <div role="status" className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-2 text-sm text-body">
+                <div role="status" className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-2 text-sm text-foreground">
                   <LockIcon className="size-4 shrink-0" aria-hidden />
                   <span className="flex-1">
                     {selectedThread.status === "external"
@@ -768,7 +769,7 @@ export function ChatPage() {
           <aside
             id="chat-agent-details-panel"
             aria-label={t("page.agentDetails")}
-            className={cn("glass-chrome shrink-0 overflow-hidden border-l transition-[width] duration-200", rightOpen ? "w-[26rem]" : "w-0 border-l-0")}
+            className={cn("shrink-0 overflow-hidden border-l bg-card transition-[width] duration-200", rightOpen ? "w-[26rem]" : "w-0 border-l-0")}
           >
             <div className="h-full w-[26rem]">{agentPanel}</div>
           </aside>
@@ -778,7 +779,7 @@ export function ChatPage() {
       {/* Phones: rail and list share one drawer, as in OpenClaw's mobile navigation. */}
       {!leftDocked && (
         <Sheet open={leftOpen} onOpenChange={setLeftOpen}>
-          <SheetContent side="left" showCloseButton={false} initialFocus={false} className="w-[21rem] max-w-[92vw] flex-row gap-0 p-0">
+          <SheetContent data-chrome side="left" showCloseButton={false} initialFocus={false} className="w-[21rem] max-w-[92vw] flex-row gap-0 bg-sidebar p-0 text-sidebar-foreground">
             <SheetTitle className="sr-only">{t("page.navigation")}</SheetTitle>
             <SheetDescription className="sr-only">{t("page.navigationDescription")}</SheetDescription>
             {rail}

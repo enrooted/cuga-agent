@@ -17,6 +17,9 @@ import { ChatPage } from "@/pages/chat-page"
 import { ManageDashboard } from "@/pages/manage-dashboard"
 import { ManagePage } from "@/pages/manage-page"
 import { Skeleton } from "@/components/ui/skeleton"
+import { migrateStoredTheme, THEME_STORAGE_KEY, THEMES } from "@/lib/theme"
+
+migrateStoredTheme()
 
 // Studio is LAZY on purpose: it is the events control plane, reachable only at
 // /studio and only when the events service answers, so its code is a separate
@@ -26,7 +29,7 @@ const StudioPage = React.lazy(() => import("@/pages/studio-page").then((m) => ({
 function RouteLoading() {
   const { t } = useTranslation()
   return (
-    <div className="app-backdrop flex h-dvh flex-col" role="status" aria-live="polite" aria-label={t("app.loadingStudio")}>
+    <div className="bg-background flex h-dvh flex-col" role="status" aria-live="polite" aria-label={t("app.loadingStudio")}>
       <Skeleton className="h-12 w-full rounded-none" />
       <div className="grid flex-1 gap-4 p-6 sm:grid-cols-2 lg:grid-cols-3">
         <Skeleton className="h-36 rounded-xl" />
@@ -65,10 +68,10 @@ function Gate({ children }: { children: React.ReactNode }) {
   }, [t])
   if (signInFailed || signedOut) {
     return (
-      <div className="app-backdrop flex h-dvh flex-col items-center justify-center gap-3 p-6 text-center">
+      <div className="bg-background flex h-dvh flex-col items-center justify-center gap-3 p-6 text-center">
         <AgentMark className="size-12" />
-        <h1 className="text-xl font-semibold">{t(signInFailed ? "account.signInFailedTitle" : "account.signedOutTitle")}</h1>
-        <p className="text-sm text-body">{t(signInFailed ? "account.signInFailedBody" : "account.signedOutBody")}</p>
+        <h1 className="font-heading text-[2.5rem]/[2.875rem] font-semibold">{t(signInFailed ? "account.signInFailedTitle" : "account.signedOutTitle")}</h1>
+        <p className="text-sm text-foreground">{t(signInFailed ? "account.signInFailedBody" : "account.signedOutBody")}</p>
         <Button className="mt-2" onClick={api.login}>
           <LogInIcon data-icon="inline-start" />
           {t(signInFailed ? "action.retry" : "account.signIn")}
@@ -92,7 +95,7 @@ function Gate({ children }: { children: React.ReactNode }) {
 
 export function App() {
   return (
-    <ThemeProvider attribute="class" defaultTheme="system" enableSystem storageKey="cuga-chat-theme" disableTransitionOnChange>
+    <ThemeProvider attribute="class" themes={[...THEMES]} defaultTheme="light" enableSystem={false} storageKey={THEME_STORAGE_KEY} disableTransitionOnChange>
     <BrowserRouter>
       <AuthProvider>
         <TooltipProvider>
@@ -135,9 +138,9 @@ function RequireManage({ children }: { children: React.ReactNode }) {
   const { canManage } = useAuth()
   if (!canManage) {
     return (
-      <div className="app-backdrop flex h-dvh flex-col items-center justify-center gap-2 p-6 text-center">
-        <h1 className="text-xl font-semibold">{t("app.notAuthorized")}</h1>
-        <p className="text-sm text-body">{t("app.notAuthorizedBody")}</p>
+      <div className="bg-background flex h-dvh flex-col items-center justify-center gap-2 p-6 text-center">
+        <h1 className="font-heading text-[2.5rem]/[2.875rem] font-semibold">{t("app.notAuthorized")}</h1>
+        <p className="text-sm text-foreground">{t("app.notAuthorizedBody")}</p>
         <a href="/chat" className="text-sm text-link underline">
           {t("app.backToChat")}
         </a>

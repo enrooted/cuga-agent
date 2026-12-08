@@ -48,7 +48,7 @@ const SECTION_ICONS: Record<string, LucideIcon> = {
 export function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   const Icon = SECTION_ICONS[id]
   return (
-    <AccordionItem value={id} className="mx-3 mt-3 rounded-xl border bg-(--surface-card) shadow-(--shadow-card) last:mb-3">
+    <AccordionItem value={id} className="mx-3 mt-3 rounded-xl border bg-card last:mb-3">
       <AccordionTrigger className="items-center gap-3 rounded-xl px-3 py-2.5 font-heading text-sm font-medium hover:no-underline">
         {Icon && (
           <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-foreground/5 text-muted-foreground transition-colors group-hover/accordion-trigger:text-foreground group-aria-expanded/accordion-trigger:bg-primary/12 group-aria-expanded/accordion-trigger:text-link">
@@ -77,15 +77,15 @@ export function Notice({ kind, title, children, className }: { kind: NoticeKind;
     <div
       role={kind === "error" ? "alert" : "status"}
       className={cn(
-        "flex gap-2.5 rounded-lg border border-l-4 bg-background/60 px-3 py-2.5 text-sm text-body",
-        kind === "success" ? "border-l-status-ok" : kind === "info" ? "border-l-accent-line" : "border-l-status-warn",
+        "flex gap-2.5 rounded-lg border border-l-4 bg-background/60 px-3 py-2.5 text-sm text-foreground",
+        kind === "success" ? "border-l-success" : kind === "info" ? "border-l-primary-edge" : "border-l-warning",
         className
       )}
     >
       <Icon
         className={cn(
           "mt-0.5 size-4 shrink-0",
-          kind === "success" ? "text-status-ok" : kind === "info" ? "text-link" : "text-status-warn"
+          kind === "success" ? "text-success" : kind === "info" ? "text-link" : "text-warning"
         )}
       />
       <div className="min-w-0">

@@ -47,6 +47,7 @@
     "signInFailedBody": "Vi kunde inte logga in dig. Försök igen, eller kontakta din administratör om det fortsätter."
   },
   "nav": {
+    "main": "Huvudmeny",
     "agent": "Agent: {{name}}",
     "switchAgent": "Byt agent",
     "supervisor": "Supervisor",
@@ -60,7 +61,8 @@
     "theme": "Tema",
     "themeLight": "Ljust",
     "themeDark": "Mörkt",
-    "themeSystem": "System"
+    "themeMixed": "Blandat",
+    "themeSuperDark": "Extra mörkt"
   },
   "conversations": {
     "title": "Konversationer",

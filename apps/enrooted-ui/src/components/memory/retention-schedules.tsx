@@ -178,7 +178,7 @@ export function RetentionSchedules({
   return (
     <section aria-label={t("schedules.label")} className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-heading text-sm font-semibold text-foreground">
+        <h2 className="font-heading text-lg/[1.625rem] font-medium text-foreground">
           {t("schedules.title")}
         </h2>
         <div className="flex items-center gap-2">
@@ -237,7 +237,7 @@ export function RetentionSchedules({
                 item.definition.spec.suspend ? (
                   <PauseIcon />
                 ) : (
-                  <CheckIcon className="text-status-ok" />
+                  <CheckIcon className="text-success" />
                 )
               }
             >
@@ -246,7 +246,7 @@ export function RetentionSchedules({
                 : t("schedules.active")}
             </StatusBadge>
           </div>
-          <p className="text-body">
+          <p className="text-foreground">
             {describe(item.definition.spec)} · {item.definition.spec.timeZone}
           </p>
           <p className="text-muted-foreground">
@@ -302,7 +302,7 @@ export function RetentionSchedules({
             </Button>
             <Button
               type="button"
-              variant="destructive"
+              variant="outline-destructive"
               size="sm"
               disabled={readOnly || busy}
               onClick={() => setDeleteTarget(item)}
@@ -492,12 +492,12 @@ export function RetentionSchedules({
             {preview.length > 0 && (
               <div
                 role="status"
-                className="flex flex-col gap-1.5 rounded-lg border border-l-[3px] border-l-accent-line px-3 py-2.5 text-sm"
+                className="flex flex-col gap-1.5 rounded-lg border border-l-[3px] border-l-primary-edge px-3 py-2.5 text-sm"
               >
                 <strong className="font-semibold text-foreground">
                   {t("schedules.preview.title")}
                 </strong>
-                <ul className="list-disc pl-5 text-body">
+                <ul className="list-disc pl-5 text-foreground">
                   {preview.map((value) => (
                     <li key={value}>{localTime(value, spec.timeZone)}</li>
                   ))}
